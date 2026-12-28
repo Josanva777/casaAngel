@@ -1,6 +1,7 @@
 ---
 import photo from "../assets/fotos/philadelphia.webp";
 import { BUSINESS } from "../data/business.ts";
+import Directions from "./Directions.astro";
 import Storefront from "./Storefront.astro";
 
 const { lat, lng } = BUSINESS.location;
@@ -8,8 +9,10 @@ const { lat, lng } = BUSINESS.location;
 
 <section id="local">
   <div class="map" data-map data-lat={lat} data-lng={lng} role="region" aria-label="Mapa de Casa Ángel Burger">
-    <a class="pin" data-map-pin href={BUSINESS.maps} target="_blank" rel="noopener" hidden>
-      <span class="medal"><img src={photo.src} width={photo.width} height={photo.height} alt="" loading="lazy" /></span>
+    <a class="pin" data-map-pin href={BUSINESS.maps} target="_blank" rel="noopener" draggable="false" hidden>
+      <span class="medal">
+        <img src={photo.src} width={photo.width} height={photo.height} alt="" loading="lazy" draggable="false" />
+      </span>
       <span class="name">{BUSINESS.name}</span>
     </a>
   </div>
@@ -23,7 +26,7 @@ const { lat, lng } = BUSINESS.location;
           <span>{BUSINESS.hours}</span>
         </address>
         <div class="actions">
-          <a class="button" href={BUSINESS.directions} target="_blank" rel="noopener">Cómo llegar</a>
+          <Directions />
           <a class="link phone" href={`tel:+${BUSINESS.phone}`}>{BUSINESS.phoneLabel}</a>
         </div>
       </div>
@@ -46,9 +49,11 @@ const { lat, lng } = BUSINESS.location;
     border-block: 1px solid var(--line);
   }
 
+  /* `isolation` encierra las capas del mapa: sin eso, las suyas quedan por encima de la tarjeta. */
   .map {
     position: absolute;
     inset: 0;
+    isolation: isolate;
     background: radial-gradient(38% 60% at 66% 54%, rgb(255 98 24 / 0.3), transparent) var(--black);
   }
 
@@ -104,10 +109,6 @@ const { lat, lng } = BUSINESS.location;
     align-items: center;
     gap: 10px 24px;
     margin-top: 24px;
-  }
-
-  .actions .button {
-    border-radius: 26px;
   }
 
   .phone {
@@ -198,11 +199,13 @@ const { lat, lng } = BUSINESS.location;
     opacity: 1;
   }
 
+  /* Cubre todo el mapa: solo sus botones reciben el puntero, el resto es para arrastrar. */
   .map :global(.maplibregl-control-container) {
     position: relative;
     z-index: 1;
     display: block;
     height: 100%;
+    pointer-events: none;
   }
 
   .map :global(.maplibregl-ctrl-bottom-right) {
@@ -250,7 +253,8 @@ const { lat, lng } = BUSINESS.location;
     .map {
       position: relative;
       inset: auto;
-      height: min(70svh, 520px);
+      /* Deja siempre media pantalla libre para seguir bajando sin mover el mapa. */
+      height: min(56svh, 460px);
     }
 
     .map::after {

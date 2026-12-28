@@ -9,7 +9,7 @@ Landing de una hamburguesería de Girardota, Antioquia. Astro y TypeScript estri
 - **El scroll las desarma.** La hamburguesa queda fija en pantalla: llega completa y se abre en ingredientes. `src/domain/scene.ts` traduce el scroll a apertura y `src/scripts/scene.ts` lo aplica. No usa `animation-timeline` porque el minificador la fusiona dentro de `animation` y la animación se pierde solo en producción. Sin JavaScript, o con movimiento reducido, quedan desarmadas y legibles.
 - **El fuego es WebGL, sin librerías.** `src/scripts/fire.ts` deforma ruido fractal en un shader. Se pausa fuera de pantalla, queda quieto con movimiento reducido y, sin WebGL, deja un resplandor de CSS.
 - **El pedido es el único estado.** Son tres pasos (hamburguesa, entrega y pago) que arman el mensaje de WhatsApp a la vista y se recuerdan en el navegador.
-- **El mapa es real y tiene los colores de la marca.** MapLibre con datos de OpenStreetMap servidos por OpenFreeMap, sin clave. El estilo está en `src/data/map-style.ts`; la librería se descarga recién al acercarse a la sección.
+- **El mapa es real y tiene los colores de la marca.** MapLibre con datos de OpenStreetMap servidos por OpenFreeMap, sin clave. El estilo está en `src/data/map-style.ts`; la librería se descarga recién al acercarse a la sección. Se arrastra con el mouse o con un dedo, y "Cómo llegar" abre la ruta en Waze o en Google Maps.
 
 ## Estructura
 

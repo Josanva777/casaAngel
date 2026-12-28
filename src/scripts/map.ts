@@ -42,6 +42,7 @@ export async function openMap(container: HTMLElement): Promise<void> {
   maplibre.setWorkerUrl(worker.default);
 
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const mouse = matchMedia("(pointer: fine)").matches;
   const center: [number, number] = [lng, lat];
   const map = new maplibre.Map({
     container,
@@ -51,23 +52,34 @@ export async function openMap(container: HTMLElement): Promise<void> {
     minZoom: 11,
     maxZoom: 18.5,
     attributionControl: { compact: true },
-    /* La rueda sigue moviendo la página; el mapa se acerca con Ctrl o con dos dedos. */
-    cooperativeGestures: true,
+    /* Con el dedo se arrastra directo. Con mouse también, pero la rueda baja la página hasta que se usa el mapa. */
+    cooperativeGestures: mouse,
     locale: {
-      "CooperativeGesturesHandler.WindowsHelpText": "Usa Ctrl y la rueda del mouse para acercar el mapa",
-      "CooperativeGesturesHandler.MacHelpText": "Usa ⌘ y la rueda del mouse para acercar el mapa",
-      "CooperativeGesturesHandler.MobileHelpText": "Usa dos dedos para mover el mapa",
+      "CooperativeGesturesHandler.WindowsHelpText": "Haz clic en el mapa para acercarlo con la rueda",
+      "CooperativeGesturesHandler.MacHelpText": "Haz clic en el mapa para acercarlo con la rueda",
       "NavigationControl.ZoomIn": "Acercar",
       "NavigationControl.ZoomOut": "Alejar",
       "NavigationControl.ResetBearing": "Volver a orientar al norte",
     },
   });
-  map.setPadding(cardSpace(container));
+  if (mouse) {
+    container.addEventListener("mousedown", () => map.cooperativeGestures.disable());
+    container.addEventListener("mouseleave", () => map.cooperativeGestures.enable());
+  }
+
+  let space = cardSpace(container);
+  map.setPadding(space);
   map.addControl(new maplibre.NavigationControl({ visualizePitch: true }), "bottom-right");
 
   pin.hidden = false;
   new maplibre.Marker({ element: pin, anchor: "bottom" }).setLngLat(center).addTo(map);
-  addEventListener("resize", () => map.setPadding(cardSpace(container)));
+  /* En el celular la barra del navegador dispara `resize` al bajar, y `setPadding` cortaría el vuelo. */
+  addEventListener("resize", () => {
+    const next = cardSpace(container);
+    if (next.left === space.left) return;
+    space = next;
+    map.setPadding(space);
+  });
 
   /* Se muestra apenas hay algo dibujado; el vuelo espera a que esté todo. */
   await map.once("styledata");
