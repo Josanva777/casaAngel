@@ -1,19 +1,19 @@
 ---
 import { BUSINESS } from "../data/business.ts";
-import { MENU } from "../data/menu.ts";
-import { DELIVERY, formatPrice, MAX_PER_ITEM, whatsappUrl } from "../domain/order.ts";
+import { MENU, productsOf } from "../data/menu.ts";
+import { DELIVERY, formatPrice, whatsappUrl } from "../domain/order.ts";
 import BurgerArt from "./BurgerArt.astro";
 
-const products = MENU.map(({ id, name, price }) => ({ id, name, price }));
+const products = MENU.flatMap(productsOf).map(({ id, name, price }) => ({ id, name, price }));
 ---
 
 <section id="pedido">
   <div class="wrap">
     <header>
-      <h2>Armá tu pedido</h2>
-      <p>Elegí, revisá el mensaje y mandalo por WhatsApp. Ahí mismo te confirman el total.</p>
+      <h2>Arma tu pedido</h2>
+      <p>Elige tus hamburguesas, completa tus datos y envía todo en un solo mensaje de WhatsApp.</p>
       <noscript>
-        <p>Tu navegador tiene JavaScript apagado. Escribinos directo al {BUSINESS.phoneLabel}.</p>
+        <p>Tu navegador tiene JavaScript desactivado. Escríbenos directamente al {BUSINESS.phoneLabel}.</p>
       </noscript>
     </header>
 
@@ -21,21 +21,27 @@ const products = MENU.map(({ id, name, price }) => ({ id, name, price }));
       <fieldset class="products">
         <legend class="visually-hidden">Hamburguesas</legend>
         {
-          MENU.map(({ id, name, price, layers }) => (
-            <div class="product" data-product={id}>
-              <BurgerArt layers={layers} />
-              <p class="name">
-                {name}
-                {price !== undefined && <span>{formatPrice(price)}</span>}
-              </p>
-              <div class="stepper">
-                <button type="button" data-step="-1" aria-label={`Quitar una ${name}`} disabled>
-                  <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12" /></svg>
-                </button>
-                <output aria-label={`Cantidad de ${name}`}>0</output>
-                <button type="button" data-step="1" data-max={MAX_PER_ITEM} aria-label={`Agregar una ${name}`}>
-                  <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12M10 4v12" /></svg>
-                </button>
+          MENU.map((burger) => (
+            <div class="burger">
+              <BurgerArt layers={burger.layers} />
+              <div>
+                <h3>{burger.name}</h3>
+                {productsOf(burger).map(({ id, name, label, price }) => (
+                  <div class="product" data-product={id}>
+                    <p>
+                      {label} <strong>{formatPrice(price)}</strong>
+                    </p>
+                    <div class="stepper">
+                      <button type="button" data-step="-1" aria-label={`Quitar ${name}`} disabled>
+                        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12" /></svg>
+                      </button>
+                      <output aria-label={`Cantidad de ${name}`}>0</output>
+                      <button type="button" data-step="1" aria-label={`Agregar ${name}`}>
+                        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12M10 4v12" /></svg>
+                      </button>
+                    </div>
+                  </div>
+                ))}
               </div>
             </div>
           ))
@@ -44,27 +50,31 @@ const products = MENU.map(({ id, name, price }) => ({ id, name, price }));
 
       <div class="details">
         <fieldset class="delivery">
-          <legend>¿Cómo la querés?</legend>
+          <legend>¿Cómo la prefieres?</legend>
           <label><input type="radio" name="delivery" value={DELIVERY.DELIVERY} checked /><span>A domicilio</span></label>
-          <label><input type="radio" name="delivery" value={DELIVERY.PICKUP} /><span>La recojo</span></label>
+          <label><input type="radio" name="delivery" value={DELIVERY.PICKUP} /><span>Para recoger</span></label>
         </fieldset>
         <label class="field">
           Tu nombre
-          <input id="order-name" name="name" autocomplete="name" maxlength="60" />
+          <input id="order-name" name="name" autocomplete="name" maxlength="60" required />
         </label>
         <label class="field" data-address>
-          Dirección en Girardota
-          <input id="order-address" name="address" autocomplete="street-address" maxlength="140" />
+          Dirección de entrega
+          <input id="order-address" name="address" autocomplete="street-address" maxlength="140" required />
         </label>
         <label class="field">
-          ¿Algo más? Papas, jugo, sin cebolla…
+          Método de pago
+          <input id="order-payment" name="payment" maxlength="60" required />
+        </label>
+        <label class="field">
+          Indicaciones (opcional)
           <textarea id="order-notes" name="notes" rows="2" maxlength="280"></textarea>
         </label>
       </div>
 
       <div class="ticket">
         <p class="to">Mensaje para {BUSINESS.name}</p>
-        <p class="message" data-message>Agregá una hamburguesa y acá aparece tu mensaje.</p>
+        <p class="message" data-message>Agrega una hamburguesa y aquí aparecerá tu mensaje.</p>
         <a
           class="button"
           data-send
@@ -106,33 +116,41 @@ const products = MENU.map(({ id, name, price }) => ({ id, name, price }));
 
   form {
     display: grid;
-    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.9fr) minmax(0, 1.05fr);
     gap: clamp(24px, 3.5vw, 56px);
     align-items: start;
     margin-top: clamp(28px, 4vw, 48px);
   }
 
-  .product {
+  .burger {
     display: grid;
-    grid-template-columns: 84px minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 14px;
-    padding-block: 12px;
+    grid-template-columns: 84px minmax(0, 1fr);
+    align-items: start;
+    gap: 18px;
+    padding-block: 18px;
     border-bottom: 2px solid var(--black);
   }
 
-  .product:first-of-type {
+  .burger:first-of-type {
     padding-top: 0;
   }
 
-  .name {
-    font: 800 1.4rem/1.05 var(--display);
+  h3 {
+    margin-bottom: 8px;
+    font-size: 1.45rem;
   }
 
-  .name span {
-    display: block;
-    margin-top: 4px;
-    font: 500 1rem var(--text);
+  .product {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    min-height: 50px;
+  }
+
+  .product strong {
+    margin-left: 6px;
+    font-weight: 700;
   }
 
   .stepper {
@@ -298,13 +316,19 @@ const products = MENU.map(({ id, name, price }) => ({ id, name, price }));
   }
 
   @media (max-width: 480px) {
-    .product {
-      grid-template-columns: 60px minmax(0, 1fr) auto;
-      gap: 10px;
+    .burger {
+      grid-template-columns: 64px minmax(0, 1fr);
+      gap: 14px;
     }
 
-    .name {
-      font-size: 1.15rem;
+    .product strong {
+      display: block;
+      margin-left: 0;
+    }
+
+    .product {
+      min-height: 58px;
+      line-height: 1.25;
     }
   }
 </style>

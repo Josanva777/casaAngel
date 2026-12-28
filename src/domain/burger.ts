@@ -1,9 +1,9 @@
 export const INGREDIENT = {
   ONION_RING: "onion-ring",
   CHEESE_BUN: "cheese-bun",
-  BRIOCHE_BUN: "brioche-bun",
+  PRETZEL_BUN: "pretzel-bun",
   CHEESE_BUN_BASE: "cheese-bun-base",
-  BRIOCHE_BUN_BASE: "brioche-bun-base",
+  PRETZEL_BUN_BASE: "pretzel-bun-base",
   PEPPER_JAM: "pepper-jam",
   BERRY_REDUCTION: "berry-reduction",
   BBQ_CHICKEN: "bbq-chicken",
@@ -15,11 +15,8 @@ export const INGREDIENT = {
   PATTY: "patty",
   LETTUCE: "lettuce",
   TOMATO: "tomato",
-  CARAMELIZED_ONION: "caramelized-onion",
+  ONION: "onion",
   CREAM_CHEESE: "cream-cheese",
-  MUSHROOM_SAUCE: "mushroom-sauce",
-  GARLIC_SAUCE: "garlic-sauce",
-  HOUSE_SAUCE: "house-sauce",
 } as const;
 
 export type IngredientId = (typeof INGREDIENT)[keyof typeof INGREDIENT];
@@ -34,15 +31,21 @@ export const TONE = {
 
 export type Tone = (typeof TONE)[keyof typeof TONE];
 
+export const VARIANT = {
+  SINGLE: "sencilla",
+  DOUBLE: "doble",
+  COMBO: "combo",
+} as const;
+
+export type Variant = (typeof VARIANT)[keyof typeof VARIANT];
+
 export interface Burger {
   id: string;
   name: string;
   description: string;
   tone: Tone;
-  /** De arriba hacia abajo, como se lee en la carta. */
+  /** De arriba hacia abajo, en el orden en que se ven al desarmarla. */
   layers: readonly IngredientId[];
-  /** Nombres propios de esta hamburguesa, cuando el genérico no aplica. */
-  labels?: Partial<Record<IngredientId, string>>;
-  /** Pesos colombianos. Sin precio confirmado, el sitio no muestra ninguno. */
-  price?: number;
+  /** Pesos colombianos. Solo aparecen las versiones que ofrece la carta. */
+  prices: Partial<Record<Variant, number>>;
 }

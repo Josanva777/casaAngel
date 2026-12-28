@@ -1,12 +1,21 @@
-import { INGREDIENT as I, TONE, type Burger, type IngredientId } from "../domain/burger.ts";
+import {
+  INGREDIENT as I,
+  TONE,
+  VARIANT,
+  type Burger,
+  type IngredientId,
+  type Variant,
+} from "../domain/burger.ts";
+import type { OrderProduct } from "../domain/order.ts";
 
-/** Ingredientes tomados de la carta y las publicaciones de @casaangelburger. */
+/** Carta vigente de Casa Ángel Burger, diciembre de 2026. */
 export const MENU: readonly Burger[] = [
   {
     id: "clasica",
     name: "Clásica",
-    description: "La de siempre, con salsa dulce de pimentón y mozzarella derretida sobre la carne.",
+    description: "La receta que nos dio inicio, con mermelada de pimentón y queso crema.",
     tone: TONE.MUSTARD,
+    prices: { [VARIANT.SINGLE]: 29000, [VARIANT.DOUBLE]: 33000, [VARIANT.COMBO]: 35000 },
     layers: [
       I.CHEESE_BUN,
       I.PEPPER_JAM,
@@ -15,7 +24,7 @@ export const MENU: readonly Burger[] = [
       I.PATTY,
       I.LETTUCE,
       I.TOMATO,
-      I.CARAMELIZED_ONION,
+      I.ONION,
       I.CREAM_CHEESE,
       I.CHEESE_BUN_BASE,
     ],
@@ -23,61 +32,88 @@ export const MENU: readonly Burger[] = [
   {
     id: "mixta",
     name: "Mixta",
-    description: "Res y pollo en el mismo pan: carne con cheddar, pollo en BBQ y salsa de champiñones.",
+    description: "Carne y pollo BBQ en una sola experiencia.",
     tone: TONE.TOMATO,
+    prices: { [VARIANT.SINGLE]: 33000, [VARIANT.COMBO]: 39000 },
     layers: [
       I.CHEESE_BUN,
       I.BBQ_CHICKEN,
       I.BACON,
-      I.CHEDDAR,
+      I.MOZZARELLA,
       I.PATTY,
-      I.CARAMELIZED_ONION,
+      I.ONION,
       I.TOMATO,
       I.LETTUCE,
-      I.MUSHROOM_SAUCE,
       I.CHEESE_BUN_BASE,
     ],
   },
   {
     id: "philadelphia",
     name: "Philadelphia",
-    description: "Un bloque de queso crema bañado en frutos rojos. Dulce arriba, ajo abajo.",
+    description: "La favorita de la casa: queso Philadelphia bañado en reducción de frutos rojos.",
     tone: TONE.BERRY,
+    prices: { [VARIANT.SINGLE]: 32000, [VARIANT.DOUBLE]: 36000, [VARIANT.COMBO]: 38000 },
     layers: [
       I.CHEESE_BUN,
       I.BERRY_REDUCTION,
       I.PHILADELPHIA,
       I.BACON,
-      I.CHEDDAR,
+      I.MOZZARELLA,
       I.PATTY,
-      I.LETTUCE,
+      I.ONION,
       I.TOMATO,
-      I.CARAMELIZED_ONION,
-      I.GARLIC_SAUCE,
+      I.LETTUCE,
       I.CHEESE_BUN_BASE,
     ],
   },
   {
     id: "pulled-pork",
     name: "Pulled Pork",
-    description: "Cerdo desmechado en salsa de panela encima de la carne. Nació para el Burger Master.",
+    description: "La más intensa de la casa: carne y cerdo desmechado en salsa de panela.",
     tone: TONE.PANELA,
+    prices: { [VARIANT.SINGLE]: 31000, [VARIANT.COMBO]: 37000 },
     layers: [
-      I.BRIOCHE_BUN,
-      I.HOUSE_SAUCE,
+      I.PRETZEL_BUN,
       I.PULLED_PORK,
       I.BACON,
       I.MOZZARELLA,
       I.PATTY,
       I.TOMATO,
+      I.ONION,
       I.LETTUCE,
-      I.BRIOCHE_BUN_BASE,
+      I.PRETZEL_BUN_BASE,
     ],
-    labels: { [I.MOZZARELLA]: "Queso fundido", [I.PATTY]: "Carne premium" },
   },
 ];
 
-/** Dibujada a partir del póster de Qué Delicia Girardota 2026. Su receta exacta no está publicada. */
+interface VariantLabel {
+  variant: Variant;
+  label: string;
+  productName: (burger: string) => string;
+}
+
+const VARIANT_LABELS: readonly VariantLabel[] = [
+  { variant: VARIANT.SINGLE, label: "Sencilla", productName: (burger) => `${burger} sencilla` },
+  { variant: VARIANT.DOUBLE, label: "Doble", productName: (burger) => `${burger} doble` },
+  { variant: VARIANT.COMBO, label: "Combo", productName: (burger) => `Combo ${burger}` },
+];
+
+export interface BurgerProduct extends OrderProduct {
+  label: string;
+}
+
+/** Lo que se puede pedir de una hamburguesa: una entrada por cada versión con precio. */
+export function productsOf({ id, name, prices }: Burger): BurgerProduct[] {
+  return VARIANT_LABELS.flatMap(({ variant, label, productName }) => {
+    const price = prices[variant];
+    return price === undefined ? [] : [{ id: `${id}-${variant}`, name: productName(name), label, price }];
+  });
+}
+
+export const startingPrice = (burger: Burger): number =>
+  Math.min(...productsOf(burger).map(({ price }) => price));
+
+/** Dibujada a partir del póster de Qué Delicia Girardota 2026. No figura en la carta. */
 export const ANGEL_LAYERS: readonly IngredientId[] = [
   I.ONION_RING,
   I.CHEESE_BUN,

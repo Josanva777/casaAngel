@@ -1,5 +1,6 @@
 ---
-import { MENU } from "../data/menu.ts";
+import { MENU, startingPrice } from "../data/menu.ts";
+import { formatPrice } from "../domain/order.ts";
 import BurgerArt from "./BurgerArt.astro";
 ---
 
@@ -8,11 +9,12 @@ import BurgerArt from "./BurgerArt.astro";
     <h2>Cuatro hamburguesas, capa por capa</h2>
     <ul>
       {
-        MENU.map(({ id, name, layers }) => (
+        MENU.map((burger) => (
           <li>
-            <a href={`#${id}`}>
-              <BurgerArt layers={layers} />
-              <span>{name}</span>
+            <a href={`#${burger.id}`}>
+              <BurgerArt layers={burger.layers} />
+              <span>{burger.name}</span>
+              <small>Desde {formatPrice(startingPrice(burger))}</small>
             </a>
           </li>
         ))
@@ -51,6 +53,10 @@ import BurgerArt from "./BurgerArt.astro";
     font: 800 clamp(1.25rem, 2vw, 1.7rem) / 1.1 var(--display);
     text-align: center;
     text-decoration: none;
+  }
+
+  small {
+    font: 500 1.05rem/1 var(--text);
   }
 
   a :global(svg) {

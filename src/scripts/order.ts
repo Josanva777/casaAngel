@@ -30,6 +30,16 @@ const storage = {
   },
 };
 
+/** Muestra la *negrita* de WhatsApp como se verá en el chat. Usa nodos de texto, nunca HTML. */
+function previewNodes(text: string): (string | HTMLElement)[] {
+  return text.split(/(\*[^*\n]+\*)/).map((part) => {
+    if (!/^\*[^*]+\*$/.test(part)) return part;
+    const bold = document.createElement("strong");
+    bold.textContent = part.slice(1, -1);
+    return bold;
+  });
+}
+
 function setupOrder(form: HTMLFormElement): void {
   const find = <T extends Element>(selector: string): T => {
     const element = form.querySelector<T>(selector);
@@ -50,6 +60,7 @@ function setupOrder(form: HTMLFormElement): void {
   const fields = {
     name: find<HTMLInputElement>("[name=name]"),
     address: find<HTMLInputElement>("[name=address]"),
+    payment: find<HTMLInputElement>("[name=payment]"),
     notes: find<HTMLTextAreaElement>("[name=notes]"),
   };
 
@@ -57,10 +68,11 @@ function setupOrder(form: HTMLFormElement): void {
 
   const render = () => {
     const text = orderMessage(order, products);
-    message.textContent = text || emptyMessage;
+    message.replaceChildren(...previewNodes(text || emptyMessage));
     send.href = whatsappUrl(phone, text);
     sendLabel.textContent = text ? "Enviar por WhatsApp" : "Escribir por WhatsApp";
     address.hidden = order.delivery === DELIVERY.PICKUP;
+    fields.address.required = !address.hidden;
 
     for (const row of rows) {
       const quantity = order.quantities[row.dataset["product"] ?? ""] ?? 0;
@@ -71,7 +83,7 @@ function setupOrder(form: HTMLFormElement): void {
 
     for (const button of addButtons) {
       const quantity = order.quantities[button.dataset["add"] ?? ""] ?? 0;
-      button.textContent = quantity > 0 ? `Agregar otra (llevás ${quantity})` : "Agregar al pedido";
+      button.querySelector("[data-add-count]")!.textContent = quantity > 0 ? String(quantity) : "+";
       button.disabled = quantity === MAX_PER_ITEM;
     }
 
@@ -90,6 +102,7 @@ function setupOrder(form: HTMLFormElement): void {
 
   fields.name.value = order.name;
   fields.address.value = order.address;
+  fields.payment.value = order.payment;
   fields.notes.value = order.notes;
   find<HTMLInputElement>(`[name=delivery][value=${order.delivery}]`).checked = true;
 
@@ -106,11 +119,17 @@ function setupOrder(form: HTMLFormElement): void {
       delivery: pickup ? DELIVERY.PICKUP : DELIVERY.DELIVERY,
       name: fields.name.value,
       address: fields.address.value,
+      payment: fields.payment.value,
       notes: fields.notes.value,
     });
   });
 
   form.addEventListener("submit", (event) => event.preventDefault());
+
+  /* Sin hamburguesas es un chat normal; con pedido, primero tienen que estar los datos. */
+  send.addEventListener("click", (event) => {
+    if (countItems(order) > 0 && !form.reportValidity()) event.preventDefault();
+  });
 
   for (const button of addButtons) {
     button.addEventListener("click", () => {

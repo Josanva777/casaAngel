@@ -1,16 +1,20 @@
 ---
 import { BUSINESS } from "../data/business.ts";
+import { MENU, startingPrice } from "../data/menu.ts";
+import { formatPrice } from "../domain/order.ts";
 import AngelBurger from "./AngelBurger.astro";
 import Flames from "./Flames.astro";
+
+const from = formatPrice(Math.min(...MENU.map(startingPrice)));
 ---
 
 <section id="inicio" class="hero">
   <div class="fire"><Flames colors={["#f24a08", "#d3240c", "#170b07"]} height={300} seed={21} /></div>
   <div class="wrap">
     <div class="copy">
-      <h1>Antojate, que nosotros nos encargamos</h1>
+      <h1>Antójate, que nosotros nos encargamos</h1>
       <p>
-        Hamburguesas con pan queso y salsas artesanales, en el {BUSINESS.place}, Girardota.
+        Hamburguesas con pan artesanal, desde {from}, en el {BUSINESS.place}, Girardota.
       </p>
       <div class="actions">
         <a class="button" href="#pedido">Armar mi pedido</a>

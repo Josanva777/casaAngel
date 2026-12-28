@@ -8,18 +8,19 @@ import IngredientSprite from "../components/IngredientSprite.astro";
 import Local from "../components/Local.astro";
 import MenuIndex from "../components/MenuIndex.astro";
 import OrderForm from "../components/OrderForm.astro";
+import VariantPicker from "../components/VariantPicker.astro";
 import { BUSINESS } from "../data/business.ts";
-import { ANGEL_LAYERS, MENU } from "../data/menu.ts";
+import { ANGEL_LAYERS, MENU, productsOf } from "../data/menu.ts";
 import { TONE } from "../domain/burger.ts";
-import { formatPrice, whatsappUrl } from "../domain/order.ts";
+import { whatsappUrl } from "../domain/order.ts";
 import Base from "../layouts/Base.astro";
 
-const askForAngel = whatsappUrl(BUSINESS.phone, "¡Hola! ¿Hoy tienen la Ángel de Fuego?");
+const askForAngel = whatsappUrl(BUSINESS.phone, "¡Hola! ¿Tienen disponible hoy la Ángel de Fuego?");
 ---
 
 <Base
   title="Casa Ángel Burger, hamburguesas en Girardota"
-  description="Hamburguesas con pan queso y salsas artesanales en el Mall de Santa Ana, Girardota. Mirá cada una capa por capa y pedí por WhatsApp."
+  description="Hamburguesas con pan artesanal en el Mall de Santa Ana, Girardota. Descubre cada una capa por capa y haz tu pedido por WhatsApp."
 >
   <IngredientSprite />
   <Header />
@@ -27,13 +28,16 @@ const askForAngel = whatsappUrl(BUSINESS.phone, "¡Hola! ¿Hoy tienen la Ángel 
     <Hero />
     <MenuIndex />
     {
-      MENU.map(({ id, name, description, tone, layers, labels, price }, index) => (
-        <BurgerPoster {...{ id, name, tone, layers, labels }} flipped={index % 2 === 1}>
-          <p>{description}</p>
-          {price !== undefined && <p>{formatPrice(price)}</p>}
-          <button class="button" type="button" data-add={id}>
-            Agregar al pedido
-          </button>
+      MENU.map((burger, index) => (
+        <BurgerPoster
+          id={burger.id}
+          name={burger.name}
+          tone={burger.tone}
+          layers={burger.layers}
+          flipped={index % 2 === 1}
+        >
+          <p>{burger.description}</p>
+          <VariantPicker products={productsOf(burger)} />
         </BurgerPoster>
       ))
     }
@@ -45,7 +49,7 @@ const askForAngel = whatsappUrl(BUSINESS.phone, "¡Hola! ¿Hoy tienen la Ángel 
         Con ella participamos en Qué Delicia Girardota 2026. Es la que lleva el aro de cebolla de
         aureola.
       </p>
-      <a class="button" href={askForAngel} target="_blank" rel="noopener">Preguntar si hay hoy</a>
+      <a class="button" href={askForAngel} target="_blank" rel="noopener">Consultar disponibilidad</a>
     </BurgerPoster>
     <OrderForm />
     <Local />

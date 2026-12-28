@@ -69,11 +69,11 @@ function cheeseBun(): string {
   );
 }
 
-function briocheBun(): string {
+function pretzelBun(): string {
   const cut = "M-8 -122C2 -98 4 -70 -6 -34C-16 -66 -18 -98 -8 -122Z";
   const cross = "M-96 -84C-52 -90 38 -92 92 -78C44 -72 -48 -70 -96 -84Z";
   return clipped(
-    "brioche",
+    "pretzel",
     DOME,
     path(DOME, "#A9441A") +
       path("M-160 -30C-150 -110 -70 -130 0 -128C-70 -112 -118 -80 -120 -20Z", "#D2682C") +
@@ -299,7 +299,7 @@ function tomato(): string {
   return slice(62, -6) + slice(-60, 4);
 }
 
-function caramelizedOnion(): string {
+function onion(): string {
   const random = seeded(19);
   const colors = ["#E9A13B", "#C8741F", "#F5C468", "#B45D16", "#DB8D2C"];
   const strands = Array.from({ length: 48 }, () => inside(random, 112, 26))
@@ -367,24 +367,16 @@ const berries = scatter(83, 11, ({ x, y }) =>
   `<g transform="translate(${x} ${y})"><circle r="10" fill="#3D0620"/><circle cx="-3" cy="-3.500" r="3" fill="#F48BB0"/></g>`,
 );
 
-const mushrooms = scatter(97, 11, ({ x, y }, random) =>
-  `<g transform="translate(${x} ${y}) rotate(${round(between(random, -24, 24))})"><path d="M-14 0C-14 -13 14 -13 14 0C10 4 5 3 4 2V9H-4V2C-6 3 -11 4 -14 0Z" fill="#8C6242"/><path d="M-8 -3C-6 -8 5 -8 8 -4" fill="none" stroke="#C9A07A" stroke-width="2.500"/></g>`,
-);
-
-const herbs = scatter(103, 30, ({ x, y }, random) =>
-  `<ellipse cx="${x}" cy="${y}" rx="4" ry="1.800" fill="#4B8A2A" transform="rotate(${round(between(random, -50, 50))} ${x} ${y})"/>`,
-);
-
 /* ---------- Catálogo ---------- */
 
 export const INGREDIENTS: Readonly<Record<IngredientId, Ingredient>> = {
   [I.ONION_RING]: { label: "Aro de cebolla", thickness: 30, art: onionRing() },
-  [I.CHEESE_BUN]: { label: "Pan queso", thickness: 116, art: cheeseBun() },
-  [I.BRIOCHE_BUN]: { label: "Pan brillante", thickness: 116, art: briocheBun() },
-  [I.CHEESE_BUN_BASE]: { label: "Pan queso", thickness: 48, art: bunBase(23, "#F3CE92", "#F9DFAE") },
-  [I.BRIOCHE_BUN_BASE]: { label: "Pan tostado", thickness: 48, art: bunBase(37, "#D98B45", "#F6D7A0") },
+  [I.CHEESE_BUN]: { label: "Pan artesanal de parmesano", thickness: 116, art: cheeseBun() },
+  [I.PRETZEL_BUN]: { label: "Pan pretzel artesanal", thickness: 116, art: pretzelBun() },
+  [I.CHEESE_BUN_BASE]: { label: "Pan artesanal de parmesano", thickness: 48, art: bunBase(23, "#F3CE92", "#F9DFAE") },
+  [I.PRETZEL_BUN_BASE]: { label: "Pan pretzel artesanal", thickness: 48, art: bunBase(37, "#D98B45", "#F6D7A0") },
   [I.PEPPER_JAM]: {
-    label: "Salsa dulce de pimentón",
+    label: "Mermelada de pimentón",
     thickness: 14,
     art: sauce(47, { body: "#E32613", shade: "#8F0C07", light: "#FFA182" }, pepperBits),
   },
@@ -394,7 +386,7 @@ export const INGREDIENTS: Readonly<Record<IngredientId, Ingredient>> = {
     art: sauce(53, { body: "#A80B3E", shade: "#560322", light: "#FF8FB1" }, berries),
   },
   [I.BBQ_CHICKEN]: {
-    label: "Pollo en salsa BBQ",
+    label: "Pollo BBQ",
     thickness: 34,
     art: shreds(59, ["#E4571B", "#C93F10", "#F27A32"], "#7C1F07", "#FFC08A", 72),
   },
@@ -415,24 +407,9 @@ export const INGREDIENTS: Readonly<Record<IngredientId, Ingredient>> = {
     thickness: 8,
     art: meltedCheese("#FFB91F", "#D9790A", "#FFE58F"),
   },
-  [I.PATTY]: { label: "Carne, 150 g", thickness: 32, art: patty() },
+  [I.PATTY]: { label: "Carne", thickness: 32, art: patty() },
   [I.LETTUCE]: { label: "Lechuga", thickness: 13, art: lettuce() },
   [I.TOMATO]: { label: "Tomate", thickness: 18, art: tomato() },
-  [I.CARAMELIZED_ONION]: { label: "Cebolla caramelizada", thickness: 14, art: caramelizedOnion() },
+  [I.ONION]: { label: "Cebolla", thickness: 14, art: onion() },
   [I.CREAM_CHEESE]: { label: "Queso crema", thickness: 24, art: creamCheese() },
-  [I.MUSHROOM_SAUCE]: {
-    label: "Salsa de champiñones",
-    thickness: 12,
-    art: sauce(101, { body: "#E7D5B8", shade: "#A98D69", light: "#FFFFFF" }, mushrooms),
-  },
-  [I.GARLIC_SAUCE]: {
-    label: "Salsa de ajo",
-    thickness: 12,
-    art: sauce(107, { body: "#FBF2DA", shade: "#CDBB93", light: "#FFFFFF" }, herbs),
-  },
-  [I.HOUSE_SAUCE]: {
-    label: "Salsa artesanal",
-    thickness: 12,
-    art: sauce(109, { body: "#E9F0C2", shade: "#A9B56F", light: "#FFFFFF" }, ""),
-  },
 };

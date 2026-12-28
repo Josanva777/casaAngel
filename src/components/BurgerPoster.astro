@@ -8,13 +8,12 @@ interface Props {
   name: string;
   tone: Tone;
   layers: readonly IngredientId[];
-  labels?: Partial<Record<IngredientId, string>> | undefined;
   /** Oculta los nombres cuando la receta no está confirmada. */
   unlabeled?: boolean;
   flipped?: boolean;
 }
 
-const { id, name, tone, layers, labels = {}, unlabeled = false, flipped = false } = Astro.props;
+const { id, name, tone, layers, unlabeled = false, flipped = false } = Astro.props;
 const stack = stackLayers(layers, {
   thicknessOf: (layer) => INGREDIENTS[layer].thickness,
   gap: 42,
@@ -27,7 +26,7 @@ const ingredients = stack.layers
   .slice(1)
   .reverse()
   .map(({ id: layer, center }) => ({
-    label: labels[layer] ?? INGREDIENTS[layer].label,
+    label: INGREDIENTS[layer].label,
     top: `${Math.round((center / stack.height) * 1000) / 10}%`,
   }));
 ---

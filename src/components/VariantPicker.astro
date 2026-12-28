@@ -1,0 +1,70 @@
+---
+import type { BurgerProduct } from "../data/menu.ts";
+import { formatPrice } from "../domain/order.ts";
+
+interface Props {
+  products: readonly BurgerProduct[];
+}
+
+const { products } = Astro.props;
+---
+
+<ul>
+  {
+    products.map(({ id, name, label, price }) => (
+      <li>
+        <button type="button" data-add={id} aria-label={`Agregar ${name}, ${formatPrice(price)}`}>
+          <span>{label}</span>
+          <strong>{formatPrice(price)}</strong>
+          <span class="count" data-add-count aria-hidden="true">+</span>
+        </button>
+      </li>
+    ))
+  }
+</ul>
+
+<style>
+  ul {
+    display: grid;
+    gap: 8px;
+    max-width: 400px;
+    margin-top: 28px;
+  }
+
+  button {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto 32px;
+    align-items: center;
+    gap: 14px;
+    width: 100%;
+    min-height: 54px;
+    padding: 8px 12px 8px 20px;
+    border: 0;
+    border-radius: 14px;
+    background: var(--button-bg, var(--black));
+    color: var(--button-ink, var(--paper));
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+    transition: translate 0.15s ease-out;
+  }
+
+  button:hover {
+    translate: 4px 0;
+  }
+
+  strong {
+    font: 800 1.35rem/1 var(--display);
+  }
+
+  .count {
+    display: grid;
+    place-items: center;
+    height: 32px;
+    border-radius: 9px;
+    background: var(--orange);
+    color: var(--black);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+</style>

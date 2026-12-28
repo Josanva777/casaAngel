@@ -10,7 +10,7 @@ export const MAX_PER_ITEM = 20;
 export interface OrderProduct {
   id: string;
   name: string;
-  price?: number;
+  price: number;
 }
 
 export interface Order {
@@ -18,6 +18,7 @@ export interface Order {
   delivery: Delivery;
   name: string;
   address: string;
+  payment: string;
   notes: string;
 }
 
@@ -26,6 +27,7 @@ export const EMPTY_ORDER: Order = {
   delivery: DELIVERY.DELIVERY,
   name: "",
   address: "",
+  payment: "",
   notes: "",
 };
 
@@ -41,42 +43,36 @@ export function countItems(order: Order): number {
   return Object.values(order.quantities).reduce((sum, quantity) => sum + quantity, 0);
 }
 
-/** `null` cuando falta algún precio: mejor no mostrar un total que mostrar uno falso. */
-export function totalOf(order: Order, products: readonly OrderProduct[]): number | null {
-  let total = 0;
-  for (const product of products) {
-    const quantity = order.quantities[product.id] ?? 0;
-    if (quantity === 0) continue;
-    if (product.price === undefined) return null;
-    total += product.price * quantity;
-  }
-  return total;
+export function totalOf(order: Order, products: readonly OrderProduct[]): number {
+  return products.reduce((sum, { id, price }) => sum + price * (order.quantities[id] ?? 0), 0);
 }
 
 export function formatPrice(pesos: number): string {
   return `$${pesos.toString().replace(/\B(?=(\d{3})+$)/g, ".")}`;
 }
 
+/** Sigue el formato que pide el negocio, para que el pedido llegue completo en un solo mensaje. */
 export function orderMessage(order: Order, products: readonly OrderProduct[]): string {
-  const items = products
-    .filter(({ id }) => (order.quantities[id] ?? 0) > 0)
-    .map(({ id, name }) => `${order.quantities[id]} x ${name}`);
+  const items = products.flatMap(({ id, name, price }) => {
+    const quantity = order.quantities[id] ?? 0;
+    return quantity > 0 ? [`${quantity} x ${name}: ${formatPrice(price * quantity)}`] : [];
+  });
   if (items.length === 0) return "";
 
-  const total = totalOf(order, products);
-  const name = order.name.trim();
-  const address = order.address.trim();
-  const notes = order.notes.trim();
   const isDelivery = order.delivery === DELIVERY.DELIVERY;
+  const notes = order.notes.trim();
 
   return [
-    name ? `¡Hola! Soy ${name} y quiero pedir:` : "¡Hola! Quiero pedir:",
+    "¡Hola! Quiero hacer un pedido.",
     "",
+    "🍔 *Pedido:*",
     ...items,
+    `*${isDelivery ? "Total sin domicilio" : "Total"}:* ${formatPrice(totalOf(order, products))}`,
     "",
-    isDelivery ? `A domicilio${address ? `: ${address}` : ""}` : "Paso a recogerlo",
-    ...(notes ? [`Nota: ${notes}`] : []),
-    total === null ? "¿Me confirman el total?" : `Total: ${formatPrice(total)}`,
+    `👤 *Nombre:* ${order.name.trim()}`,
+    `📍 *Dirección de entrega:* ${isDelivery ? order.address.trim() : "Recojo en el local"}`,
+    `💳 *Método de pago:* ${order.payment.trim()}`,
+    ...(notes ? [`📝 *Indicaciones:* ${notes}`] : []),
   ].join("\n");
 }
 
@@ -110,6 +106,7 @@ export function parseOrder(raw: string | null, products: readonly OrderProduct[]
     delivery: data["delivery"] === DELIVERY.PICKUP ? DELIVERY.PICKUP : DELIVERY.DELIVERY,
     name: asText(data["name"]),
     address: asText(data["address"]),
+    payment: asText(data["payment"]),
     notes: asText(data["notes"]),
   };
 }

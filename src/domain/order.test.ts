@@ -15,7 +15,7 @@ import {
 
 const products = [
   { id: "clasica", name: "Clásica", price: 18000 },
-  { id: "mixta", name: "Mixta" },
+  { id: "mixta", name: "Mixta", price: 20000 },
 ];
 
 describe("changeQuantity", () => {
@@ -36,43 +36,48 @@ describe("changeQuantity", () => {
 });
 
 describe("totalOf", () => {
-  it("suma cuando todos los precios se conocen", () => {
-    assert.equal(totalOf(changeQuantity(EMPTY_ORDER, "clasica", 2), products), 36000);
-  });
-
-  it("no inventa un total si falta un precio", () => {
-    assert.equal(totalOf(changeQuantity(EMPTY_ORDER, "mixta", 1), products), null);
+  it("multiplica cada precio por su cantidad", () => {
+    const order = changeQuantity(changeQuantity(EMPTY_ORDER, "clasica", 2), "mixta", 1);
+    assert.equal(totalOf(order, products), 56000);
   });
 });
 
 describe("orderMessage", () => {
+  const order = {
+    ...changeQuantity(EMPTY_ORDER, "mixta", 2),
+    name: " Ana ",
+    address: "Cra 1 #2-3",
+    payment: "Efectivo",
+    notes: "sin cebolla",
+  };
+
   it("queda vacío sin productos", () => {
     assert.equal(orderMessage(EMPTY_ORDER, products), "");
   });
 
-  it("arma el pedido a domicilio y pide el total si falta un precio", () => {
-    const order = {
-      ...changeQuantity(EMPTY_ORDER, "mixta", 2),
-      name: " Ana ",
-      address: "Cra 1 #2-3",
-      notes: "sin cebolla",
-    };
+  it("respeta el formato del negocio en un pedido a domicilio", () => {
     assert.equal(
       orderMessage(order, products),
-      "¡Hola! Soy Ana y quiero pedir:\n\n2 x Mixta\n\nA domicilio: Cra 1 #2-3\nNota: sin cebolla\n¿Me confirman el total?",
+      [
+        "¡Hola! Quiero hacer un pedido.",
+        "",
+        "🍔 *Pedido:*",
+        "2 x Mixta: $40.000",
+        "*Total sin domicilio:* $40.000",
+        "",
+        "👤 *Nombre:* Ana",
+        "📍 *Dirección de entrega:* Cra 1 #2-3",
+        "💳 *Método de pago:* Efectivo",
+        "📝 *Indicaciones:* sin cebolla",
+      ].join("\n"),
     );
   });
 
-  it("ignora la dirección cuando se recoge en el local", () => {
-    const order = {
-      ...changeQuantity(EMPTY_ORDER, "clasica", 1),
-      delivery: DELIVERY.PICKUP,
-      address: "Cra 1 #2-3",
-    };
-    const message = orderMessage(order, products);
-    assert.match(message, /Paso a recogerlo/);
-    assert.doesNotMatch(message, /Cra 1/);
-    assert.match(message, /Total: \$18\.000/);
+  it("al recoger en el local no envía la dirección", () => {
+    const message = orderMessage({ ...order, delivery: DELIVERY.PICKUP, notes: " " }, products);
+    assert.match(message, /Recojo en el local/);
+    assert.match(message, /\*Total:\* \$40\.000/);
+    assert.doesNotMatch(message, /Cra 1|Indicaciones/);
   });
 });
 

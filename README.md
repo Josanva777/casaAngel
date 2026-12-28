@@ -30,7 +30,7 @@ npm run check
 
 ## Precios
 
-Se agregan con `price` en `src/data/menu.ts`. Mientras falte alguno, el sitio no muestra precio ni total y el mensaje pide confirmarlo.
+Están en `src/data/menu.ts`, por versión: sencilla, doble y combo. Si una hamburguesa no tiene una versión, se omite y no aparece en el sitio. `src/data/menu.test.ts` los compara con la carta.
 
 ## Deploy
 
