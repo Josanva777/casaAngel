@@ -4,7 +4,6 @@ import Storefront from "./Storefront.astro";
 ---
 
 <section id="local">
-  <div class="checks"></div>
   <div class="wrap">
     <div class="copy">
       <h2>Te esperamos en el Mall de Santa Ana</h2>
@@ -12,7 +11,7 @@ import Storefront from "./Storefront.astro";
       <p>Antes de tu visita, consulta el horario por WhatsApp.</p>
       <div class="actions">
         <a class="button" href={BUSINESS.maps} target="_blank" rel="noopener">Cómo llegar</a>
-        <a class="phone" href={`tel:+${BUSINESS.phone}`}>{BUSINESS.phoneLabel}</a>
+        <a class="link phone" href={`tel:+${BUSINESS.phone}`}>{BUSINESS.phoneLabel}</a>
       </div>
     </div>
     <div class="art"><Storefront /></div>
@@ -21,8 +20,7 @@ import Storefront from "./Storefront.astro";
 
 <style>
   section {
-    background: var(--black);
-    color: var(--paper);
+    border-top: 1px solid var(--line);
   }
 
   .wrap {
@@ -30,16 +28,17 @@ import Storefront from "./Storefront.astro";
     grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
     align-items: center;
     gap: clamp(28px, 4vw, 64px);
-    padding-block: clamp(48px, 6vw, 96px);
+    padding-block: clamp(56px, 7vw, 104px);
   }
 
   h2 {
-    font-size: clamp(2.4rem, 4.4vw, 3.8rem);
+    font-size: clamp(2.5rem, 4.6vw, 4rem);
   }
 
   p {
     max-width: 38ch;
     margin-top: 24px;
+    color: var(--ash);
     font-size: 1.15rem;
   }
 
@@ -51,21 +50,12 @@ import Storefront from "./Storefront.astro";
     margin-top: 28px;
   }
 
-  .button {
-    --button-bg: var(--orange);
-    --button-ink: var(--black);
-  }
-
   .phone {
-    padding-block: 12px;
     font-size: 1.2rem;
-    font-weight: 650;
-    text-decoration-thickness: 2px;
-    text-underline-offset: 5px;
   }
 
   .art {
-    border-radius: 18px;
+    border-radius: 3px;
     overflow: hidden;
   }
 

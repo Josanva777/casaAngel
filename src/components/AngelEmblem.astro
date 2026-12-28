@@ -1,0 +1,52 @@
+---
+import { monogramSvg } from "../art/monogram.ts";
+import { WING, WING_DEFS } from "../art/wing.ts";
+import Halo from "./Halo.astro";
+---
+
+<div class="emblem">
+  <Halo />
+  <svg class="angel" viewBox="-430 -245 860 450" role="img" aria-label="Monograma de Casa Ángel con alas de fuego y aureola">
+    <defs set:html={WING_DEFS} />
+    <defs>
+      <linearGradient id="monogram-gold" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#ffe9c2"></stop>
+        <stop offset=".45" stop-color="#dda75c"></stop>
+        <stop offset="1" stop-color="#8a4a14"></stop>
+      </linearGradient>
+    </defs>
+    <g transform="translate(74 120)"><g class="wing" set:html={WING} /></g>
+    <g transform="translate(-74 120) scale(-1 1)"><g class="wing" set:html={WING} /></g>
+    <g transform="translate(-85 -90) scale(1.9)" set:html={monogramSvg("url(#monogram-gold)")} />
+  </svg>
+</div>
+
+<style>
+  .emblem {
+    position: relative;
+  }
+
+  .emblem > :global(svg:first-child) {
+    top: 7%;
+    bottom: auto;
+    left: 39%;
+    width: 22%;
+  }
+
+  .angel {
+    width: 100%;
+    overflow: visible;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .wing {
+      animation: flap 4.5s ease-in-out infinite alternate;
+    }
+  }
+
+  @keyframes flap {
+    to {
+      transform: rotate(5deg);
+    }
+  }
+</style>

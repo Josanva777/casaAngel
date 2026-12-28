@@ -1,8 +1,8 @@
 ---
+import AngelEmblem from "../components/AngelEmblem.astro";
 import BurgerPoster from "../components/BurgerPoster.astro";
-import ExplodedArt from "../components/ExplodedArt.astro";
 import ExplodedPhoto from "../components/ExplodedPhoto.astro";
-import Flames from "../components/Flames.astro";
+import Fire from "../components/Fire.astro";
 import Footer from "../components/Footer.astro";
 import Header from "../components/Header.astro";
 import Hero from "../components/Hero.astro";
@@ -10,12 +10,10 @@ import IngredientSprite from "../components/IngredientSprite.astro";
 import Local from "../components/Local.astro";
 import MenuIndex from "../components/MenuIndex.astro";
 import OrderForm from "../components/OrderForm.astro";
-import PhotoBand from "../components/PhotoBand.astro";
 import VariantPicker from "../components/VariantPicker.astro";
 import { BUSINESS } from "../data/business.ts";
-import { ANGEL_LAYERS, MENU, productsOf } from "../data/menu.ts";
+import { MENU, productsOf } from "../data/menu.ts";
 import { BURGER_PHOTOS } from "../data/photos.ts";
-import { TONE } from "../domain/burger.ts";
 import { whatsappUrl } from "../domain/order.ts";
 import Base from "../layouts/Base.astro";
 
@@ -44,7 +42,6 @@ const posters = MENU.map((burger) => {
         <BurgerPoster
           id={burger.id}
           name={burger.name}
-          tone={burger.tone}
           labels={labels}
           flipped={index % 2 === 1}
         >
@@ -54,29 +51,17 @@ const posters = MENU.map((burger) => {
         </BurgerPoster>
       ))
     }
-    <BurgerPoster id="angel-de-fuego" name="Ángel de Fuego" tone={TONE.FIRE}>
-      <ExplodedArt slot="art" layers={ANGEL_LAYERS} />
-      <div class="fire" slot="background">
-        <Flames colors={["#7a1204", "#c4200d", "#ff6414", "#ffcb2e"]} height={420} seed={33} />
-      </div>
+    <BurgerPoster id="angel-de-fuego" name="Ángel de Fuego">
+      <AngelEmblem slot="art" />
+      <Fire slot="background" reach={0.46} />
       <p>
         Con ella participamos en Qué Delicia Girardota 2026. Es la que lleva el aro de cebolla de
         aureola.
       </p>
       <a class="button" href={askForAngel} target="_blank" rel="noopener">Consultar disponibilidad</a>
     </BurgerPoster>
-    <PhotoBand />
     <OrderForm />
     <Local />
   </main>
   <Footer />
 </Base>
-
-<style>
-  .fire {
-    position: absolute;
-    inset: auto 0 -1px;
-    z-index: -1;
-    height: clamp(180px, 30vw, 420px);
-  }
-</style>

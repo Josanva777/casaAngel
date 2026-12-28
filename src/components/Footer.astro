@@ -17,7 +17,8 @@ import Logo from "./Logo.astro";
 
 <style>
   footer {
-    background: var(--orange);
+    border-top: 1px solid var(--line);
+    background: radial-gradient(60% 120% at 50% 130%, rgb(255 84 18 / 0.32), transparent);
   }
 
   .wrap {
@@ -30,20 +31,27 @@ import Logo from "./Logo.astro";
 
   .wrap > :global(svg) {
     height: 132px;
+    color: var(--gold);
   }
 
   .line {
     max-width: 16ch;
-    font: 800 clamp(1.7rem, 3vw, 2.6rem) / 1 var(--display);
+    font: 400 clamp(1.8rem, 3vw, 2.7rem) / 1.05 var(--display);
   }
 
   li + li {
     margin-top: 10px;
   }
 
+  li {
+    color: var(--ash);
+  }
+
   a {
-    font-weight: 600;
-    text-underline-offset: 4px;
+    color: var(--paper);
+    text-decoration-color: var(--bronze);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 6px;
   }
 
   @media (max-width: 760px) {

@@ -1,107 +1,108 @@
 ---
+import photo from "../assets/fotos/portada.webp";
 import { BUSINESS } from "../data/business.ts";
 import { MENU, startingPrice } from "../data/menu.ts";
 import { formatPrice } from "../domain/order.ts";
-import AngelBurger from "./AngelBurger.astro";
-import Flames from "./Flames.astro";
+import Fire from "./Fire.astro";
+import Halo from "./Halo.astro";
 
 const from = formatPrice(Math.min(...MENU.map(startingPrice)));
 ---
 
-<section id="inicio" class="hero">
-  <div class="fire"><Flames colors={["#f24a08", "#d3240c", "#170b07"]} height={300} seed={21} /></div>
+<section id="inicio">
+  <Fire reach={0.47} />
+  <div class="burger">
+    <Halo />
+    <img
+      src={photo.src}
+      width={photo.width}
+      height={photo.height}
+      alt="Hamburguesa Philadelphia con frutos rojos, servida con papas"
+      fetchpriority="high"
+    />
+  </div>
   <div class="wrap">
-    <div class="copy">
-      <h1>Antójate, que nosotros nos encargamos</h1>
-      <p>
-        Hamburguesas con pan artesanal, desde {from}, en el {BUSINESS.place}, Girardota.
-      </p>
-      <div class="actions">
-        <a class="button" href="#pedido">Armar mi pedido</a>
-        <a class="link" href="#menu">Ver las hamburguesas</a>
-      </div>
+    <h1>Antójate, que nosotros nos encargamos</h1>
+    <p>
+      Hamburguesas con pan artesanal, desde {from}, en el {BUSINESS.place}, Girardota.
+    </p>
+    <div class="actions">
+      <a class="button" href="#pedido">Armar mi pedido</a>
+      <a class="link" href="#menu">Ver las hamburguesas</a>
     </div>
-    <div class="art"><AngelBurger /></div>
   </div>
 </section>
 
 <style>
-  .hero {
+  section {
     position: relative;
     isolation: isolate;
+    display: grid;
+    align-items: center;
+    min-height: min(calc(100svh - var(--header)), 900px);
     overflow: clip;
-    background: var(--orange);
-  }
-
-  .fire {
-    position: absolute;
-    inset: auto 0 -1px;
-    z-index: -1;
-    height: clamp(150px, 24vw, 300px);
   }
 
   .wrap {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.32fr);
-    align-items: center;
-    gap: 16px;
-    min-height: min(calc(100svh - var(--header)), 860px);
-    padding-block: 40px 72px;
+    position: relative;
+    padding-block: 40px clamp(90px, 13vw, 190px);
   }
 
   h1 {
-    font-size: clamp(2.7rem, 5.1vw, 4.9rem);
+    max-width: 9.5em;
+    font-size: clamp(2.9rem, 5.4vw, 5rem);
   }
 
-  .copy {
-    position: relative;
-    z-index: 1;
-    padding-bottom: clamp(0px, 9vw, 130px);
-  }
-
-  .copy p {
+  p {
     max-width: 34ch;
     margin-top: 28px;
+    color: var(--ash);
     font-size: clamp(1.1rem, 1.4vw, 1.3rem);
-    font-weight: 500;
   }
 
   .actions {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 12px 26px;
-    margin-top: 28px;
+    gap: 12px 30px;
+    margin-top: 34px;
   }
 
-  .link {
-    padding-block: 12px;
-    font-weight: 650;
-    text-decoration-thickness: 2px;
-    text-underline-offset: 5px;
+  .burger {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: min(56vw, 940px);
   }
 
-  .art {
-    margin-right: clamp(-90px, -5vw, 0px);
+  img {
+    display: block;
+    width: 100%;
+    height: auto;
+    mask-image: linear-gradient(to top, transparent, #000 13%);
   }
 
   @media (max-width: 860px) {
+    section {
+      align-items: start;
+      min-height: 0;
+    }
+
     .wrap {
-      grid-template-columns: minmax(0, 1fr);
-      align-content: space-between;
-      gap: 28px;
-      padding-block: 36px 40px;
+      padding-block: 36px min(104vw, 590px);
     }
 
-    .copy {
-      padding-bottom: 0;
+    .burger {
+      right: max(-14vw, -84px);
+      width: min(116vw, 660px);
     }
 
-    .art {
-      width: 116%;
-      max-width: 640px;
-      margin-inline: -8%;
-      justify-self: center;
+    p {
+      margin-top: 20px;
+    }
+
+    .actions {
+      margin-top: 24px;
     }
   }
 </style>

@@ -1,6 +1,4 @@
 ---
-import type { Tone } from "../domain/burger.ts";
-
 export interface PosterLabel {
   text: string;
   /** Altura dentro de la escena, de 0 a 1. */
@@ -10,17 +8,16 @@ export interface PosterLabel {
 interface Props {
   id: string;
   name: string;
-  tone: Tone;
   /** Sin etiquetas, la hamburguesa ocupa toda la escena. */
   labels?: readonly PosterLabel[];
   flipped?: boolean;
 }
 
-const { id, name, tone, labels = [], flipped = false } = Astro.props;
+const { id, name, labels = [], flipped = false } = Astro.props;
 const unlabeled = labels.length === 0;
 ---
 
-<article id={id} class:list={["poster", { flipped }]} data-tone={tone} aria-labelledby={`${id}-name`}>
+<article id={id} class:list={["poster", { flipped }]} aria-labelledby={`${id}-name`}>
   <slot name="background" />
   <div class="wrap">
     <div class="copy">
@@ -46,43 +43,27 @@ const unlabeled = labels.length === 0;
 
 <style>
   .poster {
-    --ground: var(--yellow);
-    --ink: var(--black);
     position: relative;
     isolation: isolate;
     overflow: clip;
-    background: var(--ground);
-    color: var(--ink);
   }
 
-  [data-tone="tomato"] {
-    --ground: var(--red);
-    --ink: var(--paper);
-    --button-bg: var(--paper);
-    --button-ink: var(--black);
-  }
-
-  [data-tone="berry"] {
-    --ground: var(--pink);
-  }
-
-  [data-tone="panela"] {
-    --ground: var(--caramel);
-  }
-
-  [data-tone="fire"] {
-    --ground: var(--black);
-    --ink: var(--paper);
-    --button-bg: var(--yellow);
-    --button-ink: var(--black);
+  /* La línea de bronce que separa cada hamburguesa en la carta. */
+  .poster + .poster::before {
+    content: "";
+    position: absolute;
+    inset: 0 var(--gutter) auto;
+    height: 1px;
+    background: linear-gradient(to right, transparent, var(--bronze) 20% 80%, transparent);
   }
 
   .wrap {
+    position: relative;
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
     align-items: center;
     gap: clamp(24px, 5vw, 80px);
-    padding-block: clamp(40px, 5vw, 72px);
+    padding-block: clamp(56px, 7vw, 104px);
   }
 
   .flipped .copy {
@@ -95,18 +76,18 @@ const unlabeled = labels.length === 0;
 
   h3 {
     font-size: clamp(3.2rem, 17cqi, 6.4rem);
-    line-height: 0.9;
+    line-height: 0.95;
   }
 
   .copy :global(p) {
-    max-width: 32ch;
-    margin-top: 26px;
-    font-size: clamp(1.1rem, 1.5vw, 1.35rem);
-    font-weight: 500;
+    max-width: 34ch;
+    margin-top: 24px;
+    color: var(--ash);
+    font-size: clamp(1.1rem, 1.5vw, 1.3rem);
   }
 
   .copy :global(.button) {
-    margin-top: 28px;
+    margin-top: 32px;
   }
 
   .stage {
@@ -116,8 +97,7 @@ const unlabeled = labels.length === 0;
   }
 
   .stage.unlabeled {
-    grid-template-columns: minmax(0, 400px);
-    justify-content: center;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .flipped .stage:not(.unlabeled) {
@@ -142,23 +122,27 @@ const unlabeled = labels.length === 0;
     inset-inline: 0;
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 12px;
     translate: 0 -50%;
-    font-size: clamp(0.9375rem, 1.4vw, 1.1875rem);
-    font-weight: 650;
+    font-size: clamp(0.9375rem, 1.35vw, 1.125rem);
+    font-weight: 500;
     line-height: 1.1;
   }
 
   li::after {
     content: "";
     flex: 1 0 14px;
-    height: 2px;
-    background: currentColor;
+    height: 1px;
+    background: linear-gradient(to right, var(--line), var(--gold));
   }
 
   .flipped li {
     flex-direction: row-reverse;
     text-align: right;
+  }
+
+  .flipped li::after {
+    background: linear-gradient(to left, var(--line), var(--gold));
   }
 
   /* La hamburguesa se desarma con el scroll. Sin soporte, queda desarmada y legible. */
@@ -207,10 +191,6 @@ const unlabeled = labels.length === 0;
 
     .stage:not(.unlabeled) {
       max-width: 560px;
-    }
-
-    .stage.unlabeled {
-      grid-template-columns: minmax(0, 260px);
     }
   }
 

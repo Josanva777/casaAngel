@@ -1,0 +1,44 @@
+---
+/* La aureola del ángel: un aro de luz sobre la hamburguesa. */
+---
+
+<svg viewBox="-200 -50 400 100" aria-hidden="true">
+  <defs>
+    <linearGradient id="halo-gold" x1="0" x2="1">
+      <stop offset="0" stop-color="#8a4a14"></stop>
+      <stop offset=".3" stop-color="#f6d69a"></stop>
+      <stop offset=".55" stop-color="#d9a052"></stop>
+      <stop offset=".8" stop-color="#ffe9c2"></stop>
+      <stop offset="1" stop-color="#8a4a14"></stop>
+    </linearGradient>
+    <filter id="halo-glow" x="-30%" y="-120%" width="160%" height="340%">
+      <feGaussianBlur stdDeviation="9"></feGaussianBlur>
+    </filter>
+  </defs>
+  <g fill="none">
+    <ellipse rx="170" ry="30" stroke="#ff7a1c" stroke-width="10" opacity=".6" filter="url(#halo-glow)"></ellipse>
+    <ellipse rx="170" ry="30" stroke="url(#halo-gold)" stroke-width="4"></ellipse>
+  </g>
+</svg>
+
+<style>
+  svg {
+    position: absolute;
+    bottom: 101%;
+    left: 24%;
+    width: 44%;
+    overflow: visible;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    svg {
+      animation: float 4s ease-in-out infinite alternate;
+    }
+  }
+
+  @keyframes float {
+    to {
+      transform: translateY(-10px);
+    }
+  }
+</style>

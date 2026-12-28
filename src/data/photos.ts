@@ -134,19 +134,19 @@ export const BURGER_PHOTOS: Readonly<Record<string, BurgerPhotos>> = {
   "pulled-pork": {
     served: pulledPorkServed,
     layers: [
-      layer(pretzel, { x: 95, y: 0, scale: PORK_SCALE }, [label(I.PRETZEL_BUN, 80)]),
-      layer(pork, { x: 24, y: 180, scale: PORK_SCALE, thickness: 150 }, [
-        label(I.PULLED_PORK, 212),
-        label(I.MOZZARELLA, 300),
-        label(I.PATTY, 355),
-        label(I.BACON, 410),
+      layer(pretzel, { x: 92, y: 0, scale: PORK_SCALE }, [label(I.PRETZEL_BUN, 95)]),
+      layer(pork, { x: 23, y: 200, scale: PORK_SCALE, thickness: 235 }, [
+        label(I.PULLED_PORK, 252),
+        label(I.MOZZARELLA, 328),
+        label(I.PATTY, 382),
+        label(I.BACON, 436),
       ]),
-      layer(vegetables, { x: 66, y: 425, scale: PORK_SCALE, thickness: 80 }, [
-        label(I.TOMATO, 468),
-        label(I.ONION, 520),
-        label(I.LETTUCE, 570),
+      layer(vegetables, { x: 66, y: 440, scale: PORK_SCALE, thickness: 78 }, [
+        label(I.TOMATO, 490),
+        label(I.ONION, 542),
+        label(I.LETTUCE, 594),
       ]),
-      layer(pretzelBase, { x: 103, y: 560, scale: PORK_SCALE }),
+      layer(pretzelBase, { x: 114, y: 590, scale: PORK_SCALE, thickness: 45 }),
     ],
   },
 };

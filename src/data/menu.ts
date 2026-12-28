@@ -1,9 +1,7 @@
 import {
   INGREDIENT as I,
-  TONE,
   VARIANT,
   type Burger,
-  type IngredientId,
   type Variant,
 } from "../domain/burger.ts";
 import type { OrderProduct } from "../domain/order.ts";
@@ -14,7 +12,6 @@ export const MENU: readonly Burger[] = [
     id: "clasica",
     name: "Clásica",
     description: "La receta que nos dio inicio, con mermelada de pimentón y queso crema.",
-    tone: TONE.MUSTARD,
     prices: { [VARIANT.SINGLE]: 29000, [VARIANT.DOUBLE]: 33000, [VARIANT.COMBO]: 35000 },
     layers: [
       I.CHEESE_BUN,
@@ -33,7 +30,6 @@ export const MENU: readonly Burger[] = [
     id: "mixta",
     name: "Mixta",
     description: "Carne y pollo BBQ en una sola experiencia.",
-    tone: TONE.TOMATO,
     prices: { [VARIANT.SINGLE]: 33000, [VARIANT.COMBO]: 39000 },
     layers: [
       I.CHEESE_BUN,
@@ -51,7 +47,6 @@ export const MENU: readonly Burger[] = [
     id: "philadelphia",
     name: "Philadelphia",
     description: "La favorita de la casa: queso Philadelphia bañado en reducción de frutos rojos.",
-    tone: TONE.BERRY,
     prices: { [VARIANT.SINGLE]: 32000, [VARIANT.DOUBLE]: 36000, [VARIANT.COMBO]: 38000 },
     layers: [
       I.CHEESE_BUN,
@@ -70,7 +65,6 @@ export const MENU: readonly Burger[] = [
     id: "pulled-pork",
     name: "Pulled Pork",
     description: "La más intensa de la casa: carne y cerdo desmechado en salsa de panela.",
-    tone: TONE.PANELA,
     prices: { [VARIANT.SINGLE]: 31000, [VARIANT.COMBO]: 37000 },
     layers: [
       I.PRETZEL_BUN,
@@ -112,15 +106,3 @@ export function productsOf({ id, name, prices }: Burger): BurgerProduct[] {
 
 export const startingPrice = (burger: Burger): number =>
   Math.min(...productsOf(burger).map(({ price }) => price));
-
-/** Dibujada a partir del póster de Qué Delicia Girardota 2026. No figura en la carta. */
-export const ANGEL_LAYERS: readonly IngredientId[] = [
-  I.ONION_RING,
-  I.CHEESE_BUN,
-  I.BACON,
-  I.CHEDDAR,
-  I.PATTY,
-  I.TOMATO,
-  I.LETTUCE,
-  I.CHEESE_BUN_BASE,
-];

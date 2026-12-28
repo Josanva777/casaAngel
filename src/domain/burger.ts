@@ -1,5 +1,4 @@
 export const INGREDIENT = {
-  ONION_RING: "onion-ring",
   CHEESE_BUN: "cheese-bun",
   PRETZEL_BUN: "pretzel-bun",
   CHEESE_BUN_BASE: "cheese-bun-base",
@@ -11,7 +10,6 @@ export const INGREDIENT = {
   PHILADELPHIA: "philadelphia",
   BACON: "bacon",
   MOZZARELLA: "mozzarella",
-  CHEDDAR: "cheddar",
   PATTY: "patty",
   LETTUCE: "lettuce",
   TOMATO: "tomato",
@@ -20,16 +18,6 @@ export const INGREDIENT = {
 } as const;
 
 export type IngredientId = (typeof INGREDIENT)[keyof typeof INGREDIENT];
-
-export const TONE = {
-  MUSTARD: "mustard",
-  TOMATO: "tomato",
-  BERRY: "berry",
-  PANELA: "panela",
-  FIRE: "fire",
-} as const;
-
-export type Tone = (typeof TONE)[keyof typeof TONE];
 
 export const VARIANT = {
   SINGLE: "sencilla",
@@ -43,7 +31,6 @@ export interface Burger {
   id: string;
   name: string;
   description: string;
-  tone: Tone;
   /** De arriba hacia abajo, en el orden en que se ven al desarmarla. */
   layers: readonly IngredientId[];
   /** Pesos colombianos. Solo aparecen las versiones que ofrece la carta. */

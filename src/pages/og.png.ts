@@ -1,34 +1,25 @@
 import type { APIRoute } from "astro";
+import { resolve } from "node:path";
 import sharp from "sharp";
-import { INGREDIENTS } from "../art/ingredients.ts";
-import { flames, FLAMES_WIDTH } from "../art/flames.ts";
-import { WING } from "../art/wing.ts";
-import { ANGEL_LAYERS } from "../data/menu.ts";
-import { INGREDIENT } from "../domain/burger.ts";
-import { stackLayers } from "../domain/stack.ts";
+import { monogramSvg } from "../art/monogram.ts";
 
-const [, ...burger] = ANGEL_LAYERS;
-const { layers, height } = stackLayers(burger, {
-  thicknessOf: (id) => INGREDIENTS[id].thickness,
-  gap: 0,
-  padding: 0,
-});
+const WIDTH = 1200;
+const HEIGHT = 630;
 
-const at = (y: number, art: string) => `<g transform="translate(0 ${y})">${art}</g>`;
+const background = `<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="${HEIGHT}">
+<defs><radialGradient id="ember" cx=".62" cy="1.05" r=".75">
+<stop offset="0" stop-color="#ff6a1f" stop-opacity=".75"/><stop offset=".45" stop-color="#8a1f06" stop-opacity=".45"/><stop offset="1" stop-color="#080504" stop-opacity="0"/>
+</radialGradient></defs>
+<rect width="100%" height="100%" fill="#080504"/><rect width="100%" height="100%" fill="url(#ember)"/>
+<g transform="translate(96 130) scale(2.6)">${monogramSvg("#dda75c")}</g>
+</svg>`;
 
-/** Tarjeta para compartir: la misma hamburguesa del sitio, convertida a PNG en el build. */
-const card = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
-<rect width="1200" height="630" fill="#ff6414"/>
-<circle cx="600" cy="350" r="300" fill="#ff8426"/>
-<g transform="translate(0 420) scale(${1200 / FLAMES_WIDTH} 1)">
-<path d="${flames(21, 9, 210)}" fill="#d3240c"/><path d="${flames(34, 13, 210)}" fill="#170b07"/></g>
-<g transform="translate(600 325)">
-<g transform="translate(96 100)">${WING}</g><g transform="translate(-96 100) scale(-1 1)">${WING}</g>
-${layers.map(({ id, closed }) => at(250 - height + closed, INGREDIENTS[id].art)).join("")}
-${at(-62, INGREDIENTS[INGREDIENT.ONION_RING].art)}
-</g></svg>`;
-
+/** Tarjeta para compartir: el monograma y la hamburguesa de la portada sobre las brasas. */
 export const GET: APIRoute = async () => {
-  const png = await sharp(Buffer.from(card)).png({ palette: true }).toBuffer();
+  const burger = await sharp(resolve("src/assets/fotos/portada.webp")).resize({ width: 800 }).toBuffer();
+  const png = await sharp(Buffer.from(background))
+    .composite([{ input: burger, gravity: "southeast" }])
+    .png({ palette: true })
+    .toBuffer();
   return new Response(new Uint8Array(png), { headers: { "Content-Type": "image/png" } });
 };

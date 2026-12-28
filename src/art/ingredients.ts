@@ -313,21 +313,6 @@ function onion(): string {
   return strands.join("");
 }
 
-function onionRing(): string {
-  const random = seeded(61);
-  const crumbs = times(46, () => {
-    const angle = random() * Math.PI * 2;
-    const radius = between(random, 0.86, 1.14);
-    const x = round(Math.cos(angle) * 84 * radius);
-    const y = round(Math.sin(angle) * 23 * radius - 12);
-    const color = random() > 0.5 ? "#FFDD8F" : "#B65A10";
-    return `<circle cx="${x}" cy="${y}" r="${round(between(random, 1.6, 3.8))}" fill="${color}"/>`;
-  });
-  const ring = (y: number, color: string, width: number) =>
-    `<ellipse cy="${y}" rx="84" ry="23" fill="none" stroke="${color}" stroke-width="${width}"/>`;
-  return ring(-3, "#9A430A", 32) + ring(-12, "#EFA32F", 30) + crumbs;
-}
-
 /* ---------- Salsas ---------- */
 
 interface SauceColors {
@@ -370,7 +355,6 @@ const berries = scatter(83, 11, ({ x, y }) =>
 /* ---------- Catálogo ---------- */
 
 export const INGREDIENTS: Readonly<Record<IngredientId, Ingredient>> = {
-  [I.ONION_RING]: { label: "Aro de cebolla", thickness: 30, art: onionRing() },
   [I.CHEESE_BUN]: { label: "Pan artesanal de parmesano", thickness: 116, art: cheeseBun() },
   [I.PRETZEL_BUN]: { label: "Pan pretzel artesanal", thickness: 116, art: pretzelBun() },
   [I.CHEESE_BUN_BASE]: { label: "Pan artesanal de parmesano", thickness: 48, art: bunBase(23, "#F3CE92", "#F9DFAE") },
@@ -401,11 +385,6 @@ export const INGREDIENTS: Readonly<Record<IngredientId, Ingredient>> = {
     label: "Queso mozzarella",
     thickness: 8,
     art: meltedCheese("#FFF0C9", "#DDB878", "#FFFFFF"),
-  },
-  [I.CHEDDAR]: {
-    label: "Queso cheddar",
-    thickness: 8,
-    art: meltedCheese("#FFB91F", "#D9790A", "#FFE58F"),
   },
   [I.PATTY]: { label: "Carne", thickness: 32, art: patty() },
   [I.LETTUCE]: { label: "Lechuga", thickness: 13, art: lettuce() },

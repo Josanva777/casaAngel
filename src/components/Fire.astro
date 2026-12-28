@@ -1,0 +1,27 @@
+---
+interface Props {
+  /** Alto medio de las llamas, como fracción del alto de la sección. */
+  reach: number;
+}
+---
+
+<canvas class="fire" data-fire data-reach={Astro.props.reach} aria-hidden="true"></canvas>
+
+<script>
+  import { lightFire } from "../scripts/fire.ts";
+
+  document.querySelectorAll<HTMLCanvasElement>("[data-fire]").forEach(lightFire);
+</script>
+
+<style>
+  /* El degradado es el resplandor de las brasas, y también lo que queda si no hay WebGL. */
+  canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    background: radial-gradient(70% 34% at 50% 104%, rgb(255 84 18 / 0.34), transparent);
+    mask-image: linear-gradient(to top, transparent, #000 min(16%, 110px));
+    pointer-events: none;
+  }
+</style>

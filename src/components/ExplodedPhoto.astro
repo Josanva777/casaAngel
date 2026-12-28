@@ -41,6 +41,15 @@ const painted = layers.map((layer, index) => ({ ...layer, closed: offsets[index]
     container-type: inline-size;
   }
 
+  /* Brasas bajo el pan, como si acabara de salir de la parrilla. */
+  .photo::before {
+    content: "";
+    position: absolute;
+    inset: auto 0 -7%;
+    height: 17%;
+    background: radial-gradient(closest-side, rgb(255 98 24 / 0.42), transparent);
+  }
+
   img {
     position: absolute;
     height: auto;
