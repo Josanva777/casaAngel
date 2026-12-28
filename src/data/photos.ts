@@ -40,6 +40,8 @@ export interface PhotoLayer {
   height: number;
   thickness: number;
   labels: PhotoLabel[];
+  /** Se pinta detrás de todo: es un pan visto desde abajo, y lo que rellena sale por delante. */
+  behind: boolean;
 }
 
 export interface BurgerPhotos {
@@ -57,11 +59,12 @@ interface Placement {
   thickness?: number;
   /** Unidades de la escena por píxel de la foto. */
   scale?: number;
+  behind?: boolean;
 }
 
 const layer = (
   image: ImageMetadata,
-  { x, y, thickness = 0, scale = 1 }: Placement,
+  { x, y, thickness = 0, scale = 1, behind = false }: Placement,
   labels: PhotoLabel[] = [],
 ): PhotoLayer => ({
   image,
@@ -71,6 +74,7 @@ const layer = (
   height: image.height * scale,
   thickness,
   labels,
+  behind,
 });
 
 /* El cerdo sale de una foto más chica, ampliada tres veces al recortarla. */
@@ -134,19 +138,19 @@ export const BURGER_PHOTOS: Readonly<Record<string, BurgerPhotos>> = {
   "pulled-pork": {
     served: pulledPorkServed,
     layers: [
-      layer(pretzel, { x: 92, y: 0, scale: PORK_SCALE }, [label(I.PRETZEL_BUN, 95)]),
-      layer(pork, { x: 23, y: 200, scale: PORK_SCALE, thickness: 235 }, [
+      layer(pretzel, { x: 92, y: 0, scale: PORK_SCALE, behind: true }, [label(I.PRETZEL_BUN, 95)]),
+      layer(pork, { x: 23, y: 200, scale: PORK_SCALE, thickness: 178 }, [
         label(I.PULLED_PORK, 252),
         label(I.MOZZARELLA, 328),
         label(I.PATTY, 382),
         label(I.BACON, 436),
       ]),
-      layer(vegetables, { x: 66, y: 440, scale: PORK_SCALE, thickness: 78 }, [
+      layer(vegetables, { x: 66, y: 440, scale: PORK_SCALE, thickness: 75 }, [
         label(I.TOMATO, 490),
         label(I.ONION, 542),
         label(I.LETTUCE, 594),
       ]),
-      layer(pretzelBase, { x: 114, y: 590, scale: PORK_SCALE, thickness: 45 }),
+      layer(pretzelBase, { x: 114, y: 590, scale: PORK_SCALE, thickness: 38 }),
     ],
   },
 };

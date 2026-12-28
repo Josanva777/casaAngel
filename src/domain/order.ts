@@ -11,6 +11,8 @@ export interface OrderProduct {
   id: string;
   name: string;
   price: number;
+  /** Lo que trae además de la hamburguesa, para que el cliente sepa qué pide. */
+  includes?: string;
 }
 
 export interface Order {
@@ -31,6 +33,17 @@ export const EMPTY_ORDER: Order = {
   notes: "",
 };
 
+/** Los pasos del pedido, en el orden en que se completan. */
+export const STEP = {
+  BURGERS: "burgers",
+  DELIVERY: "delivery",
+  PAYMENT: "payment",
+} as const;
+
+export type Step = (typeof STEP)[keyof typeof STEP];
+
+export const STEPS: readonly Step[] = [STEP.BURGERS, STEP.DELIVERY, STEP.PAYMENT];
+
 const clamp = (value: number) => Math.min(Math.max(Math.trunc(value), 0), MAX_PER_ITEM);
 
 export function changeQuantity(order: Order, productId: string, delta: number): Order {
@@ -43,6 +56,21 @@ export function countItems(order: Order): number {
   return Object.values(order.quantities).reduce((sum, quantity) => sum + quantity, 0);
 }
 
+export function isStepComplete(order: Order, step: Step): boolean {
+  switch (step) {
+    case STEP.BURGERS:
+      return countItems(order) > 0;
+    case STEP.DELIVERY:
+      return order.name.trim() !== "" && (order.delivery === DELIVERY.PICKUP || order.address.trim() !== "");
+    case STEP.PAYMENT:
+      return order.payment.trim() !== "";
+  }
+}
+
+/** El primer paso que falta, o undefined si el pedido ya se puede enviar. */
+export const pendingStep = (order: Order): Step | undefined =>
+  STEPS.find((step) => !isStepComplete(order, step));
+
 export function totalOf(order: Order, products: readonly OrderProduct[]): number {
   return products.reduce((sum, { id, price }) => sum + price * (order.quantities[id] ?? 0), 0);
 }
@@ -53,9 +81,9 @@ export function formatPrice(pesos: number): string {
 
 /** Sigue el formato que pide el negocio, para que el pedido llegue completo en un solo mensaje. */
 export function orderMessage(order: Order, products: readonly OrderProduct[]): string {
-  const items = products.flatMap(({ id, name, price }) => {
+  const items = products.flatMap(({ id, name, price, includes }) => {
     const quantity = order.quantities[id] ?? 0;
-    return quantity > 0 ? [`${quantity} x ${name}: ${formatPrice(price * quantity)}`] : [];
+    return quantity > 0 ? [`${quantity} x ${name}${includes ? `, ${includes}` : ""}: ${formatPrice(price * quantity)}`] : [];
   });
   if (items.length === 0) return "";
 

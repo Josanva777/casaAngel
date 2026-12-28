@@ -1,72 +1,276 @@
 ---
+import photo from "../assets/fotos/philadelphia.webp";
 import { BUSINESS } from "../data/business.ts";
 import Storefront from "./Storefront.astro";
+
+const { lat, lng } = BUSINESS.location;
 ---
 
 <section id="local">
+  <div class="map" data-map data-lat={lat} data-lng={lng} role="region" aria-label="Mapa de Casa Ángel Burger">
+    <a class="pin" data-map-pin href={BUSINESS.maps} target="_blank" rel="noopener" hidden>
+      <span class="medal"><img src={photo.src} width={photo.width} height={photo.height} alt="" loading="lazy" /></span>
+      <span class="name">{BUSINESS.name}</span>
+    </a>
+  </div>
   <div class="wrap">
-    <div class="copy">
-      <h2>Te esperamos en el Mall de Santa Ana</h2>
-      <p>Local 106, {BUSINESS.city}. Abrimos nuestras puertas en diciembre de 2024.</p>
-      <p>Antes de tu visita, consulta el horario por WhatsApp.</p>
-      <div class="actions">
-        <a class="button" href={BUSINESS.maps} target="_blank" rel="noopener">Cómo llegar</a>
-        <a class="link phone" href={`tel:+${BUSINESS.phone}`}>{BUSINESS.phoneLabel}</a>
+    <div class="card glass" data-map-card>
+      <div class="art"><Storefront /></div>
+      <div class="copy">
+        <h2>Te esperamos en Girardota</h2>
+        <address>
+          {BUSINESS.address}
+          <span>{BUSINESS.hours}</span>
+        </address>
+        <div class="actions">
+          <a class="button" href={BUSINESS.directions} target="_blank" rel="noopener">Cómo llegar</a>
+          <a class="link phone" href={`tel:+${BUSINESS.phone}`}>{BUSINESS.phoneLabel}</a>
+        </div>
       </div>
     </div>
-    <div class="art"><Storefront /></div>
   </div>
 </section>
 
+<script>
+  import { openMap } from "../scripts/map.ts";
+
+  document.querySelectorAll<HTMLElement>("[data-map]").forEach((map) => {
+    openMap(map).catch((error: unknown) => console.warn("El mapa no se pudo mostrar", error));
+  });
+</script>
+
 <style>
   section {
-    border-top: 1px solid var(--line);
+    position: relative;
+    isolation: isolate;
+    border-block: 1px solid var(--line);
+  }
+
+  .map {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(38% 60% at 66% 54%, rgb(255 98 24 / 0.3), transparent) var(--black);
+  }
+
+  /* Los bordes del mapa se funden con el negro de la página. */
+  .map::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(var(--black), transparent 16% 86%, var(--black)),
+      linear-gradient(to right, rgb(8 5 4 / 0.75), transparent 46%);
+    pointer-events: none;
   }
 
   .wrap {
-    display: grid;
-    grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
+    position: relative;
+    display: flex;
     align-items: center;
-    gap: clamp(28px, 4vw, 64px);
-    padding-block: clamp(56px, 7vw, 104px);
+    min-height: min(100svh, 860px);
+    padding-block: clamp(48px, 6vw, 88px);
+    pointer-events: none;
+  }
+
+  .card {
+    width: min(100%, 430px);
+    overflow: hidden;
+    pointer-events: auto;
+  }
+
+  .copy {
+    padding: 26px 28px 30px;
   }
 
   h2 {
-    font-size: clamp(2.5rem, 4.6vw, 4rem);
+    font-size: clamp(2.2rem, 3.4vw, 2.9rem);
   }
 
-  p {
-    max-width: 38ch;
-    margin-top: 24px;
-    color: var(--ash);
+  address {
+    margin-top: 16px;
     font-size: 1.15rem;
+    font-style: normal;
+  }
+
+  address span {
+    display: block;
+    margin-top: 4px;
+    color: var(--ash);
   }
 
   .actions {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 12px 26px;
-    margin-top: 28px;
+    gap: 10px 24px;
+    margin-top: 24px;
+  }
+
+  .actions .button {
+    border-radius: 26px;
   }
 
   .phone {
-    font-size: 1.2rem;
+    font-size: 1.15rem;
   }
 
-  .art {
-    border-radius: 3px;
+  /* --- el marcador: la hamburguesa sobre una brasa --- */
+  .pin {
+    display: grid;
+    justify-items: center;
+    gap: 9px;
+    color: var(--paper);
+    text-decoration: none;
+    cursor: pointer;
+  }
+
+  .pin[hidden] {
+    display: none;
+  }
+
+  .medal {
+    position: relative;
+    order: 1;
+    display: grid;
+    place-items: center;
+    width: 92px;
+    height: 92px;
+    margin-bottom: 14px;
+    border: 2px solid var(--gold);
+    border-radius: 50%;
+    background: radial-gradient(circle at 50% 80%, #6b2a0c, var(--black) 72%);
+    box-shadow: 0 0 46px rgb(255 106 31 / 0.75);
+  }
+
+  .medal::before {
+    content: "";
+    position: absolute;
+    inset: -2px;
+    border: 2px solid var(--ember);
+    border-radius: 50%;
+    animation: pulse 2.6s ease-out infinite;
+  }
+
+  .medal::after {
+    content: "";
+    position: absolute;
+    top: calc(100% + 1px);
+    border: 9px solid transparent;
+    border-top: 13px solid var(--gold);
+    border-bottom: 0;
+  }
+
+  .medal img {
+    position: relative;
+    width: 76px;
+    height: auto;
+    margin-top: -12px;
+    filter: drop-shadow(0 8px 8px rgb(0 0 0 / 0.6));
+  }
+
+  .name {
+    padding: 7px 15px 8px;
+    border: 1px solid rgb(221 167 92 / 0.6);
+    border-radius: 20px;
+    background: rgb(8 5 4 / 0.86);
+    font: 400 1.15rem/1 var(--display);
+    white-space: nowrap;
+  }
+
+  @keyframes pulse {
+    from {
+      opacity: 0.9;
+      transform: scale(1);
+    }
+    to {
+      opacity: 0;
+      transform: scale(1.9);
+    }
+  }
+
+  /* --- controles y créditos de MapLibre --- */
+  .map :global(.maplibregl-canvas) {
+    opacity: 0;
+    transition: opacity 0.9s;
+  }
+
+  .map[data-ready] :global(.maplibregl-canvas) {
+    opacity: 1;
+  }
+
+  .map :global(.maplibregl-control-container) {
+    position: relative;
+    z-index: 1;
+    display: block;
+    height: 100%;
+  }
+
+  .map :global(.maplibregl-ctrl-bottom-right) {
+    bottom: clamp(16px, 4vw, 56px);
+  }
+
+  .map :global(.maplibregl-ctrl-group) {
+    border: 1px solid rgb(221 167 92 / 0.4);
+    border-radius: 14px;
+    background: rgb(12 7 4 / 0.82);
+    box-shadow: none;
     overflow: hidden;
   }
 
+  .map :global(.maplibregl-ctrl-group button) {
+    width: 44px;
+    height: 44px;
+    border-color: rgb(221 167 92 / 0.25);
+  }
+
+  .map :global(.maplibregl-ctrl-group .maplibregl-ctrl-icon) {
+    filter: invert(1) sepia(1) saturate(2.4) hue-rotate(-14deg);
+  }
+
+  .map :global(.maplibregl-ctrl-attrib) {
+    background: rgb(12 7 4 / 0.78);
+    color: var(--ash);
+  }
+
+  .map :global(.maplibregl-ctrl-attrib a) {
+    color: var(--ash);
+  }
+
+  .map :global(.maplibregl-ctrl-attrib-button) {
+    filter: invert(1);
+  }
+
+  .map :global(.maplibregl-cooperative-gesture-screen) {
+    background: rgb(8 5 4 / 0.72);
+    color: var(--paper);
+    font: 400 1.35rem/1.25 var(--display);
+  }
+
   @media (max-width: 860px) {
-    .wrap {
-      grid-template-columns: minmax(0, 1fr);
+    .map {
+      position: relative;
+      inset: auto;
+      height: min(70svh, 520px);
     }
 
-    .art {
-      margin-inline: calc(var(--gutter) * -1);
-      border-radius: 0;
+    .map::after {
+      background: linear-gradient(var(--black), transparent 14% 70%, var(--black));
+    }
+
+    .map :global(.maplibregl-ctrl-bottom-right) {
+      bottom: 84px;
+    }
+
+    .wrap {
+      min-height: 0;
+      margin-top: -76px;
+      padding-block: 0 56px;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 560px;
+      margin-inline: auto;
     }
   }
 </style>

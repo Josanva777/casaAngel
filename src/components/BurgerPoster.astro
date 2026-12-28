@@ -11,35 +11,45 @@ interface Props {
   /** Sin etiquetas, la hamburguesa ocupa toda la escena. */
   labels?: readonly PosterLabel[];
   flipped?: boolean;
+  /** Ancho sobre alto de la foto, para que siempre entre entera en la pantalla. */
+  ratio?: number;
 }
 
-const { id, name, labels = [], flipped = false } = Astro.props;
+const { id, name, labels = [], flipped = false, ratio = 1 } = Astro.props;
 const unlabeled = labels.length === 0;
 ---
 
-<article id={id} class:list={["poster", { flipped }]} aria-labelledby={`${id}-name`}>
+<article id={id} class:list={["poster", { flipped, layered: !unlabeled }]} aria-labelledby={`${id}-name`} style={`--ratio:${ratio}`}>
   <slot name="background" />
   <div class="wrap">
     <div class="copy">
       <h3 id={`${id}-name`}>{name}</h3>
       <slot />
     </div>
-    <div class:list={["stage", { unlabeled }]}>
-      {
-        !unlabeled && (
-          <ul aria-label={`Ingredientes de la ${name}, de arriba hacia abajo`}>
-            {labels.map(({ text, at }) => (
-              <li style={`top:${Math.round(at * 1000) / 10}%`}>
-                <span>{text}</span>
-              </li>
-            ))}
-          </ul>
-        )
-      }
-      <slot name="art" />
+    <div class="scene" data-scene={!unlabeled}>
+      <div class="stage" data-pinned>
+        {
+          !unlabeled && (
+            <ul aria-label={`Ingredientes de la ${name}, de arriba hacia abajo`}>
+              {labels.map(({ text, at }) => (
+                <li style={`top:${Math.round(at * 1000) / 10}%`}>
+                  <span>{text}</span>
+                </li>
+              ))}
+            </ul>
+          )
+        }
+        <div class="art"><slot name="art" /></div>
+      </div>
     </div>
   </div>
 </article>
+
+<script>
+  import { playScene } from "../scripts/scene.ts";
+
+  document.querySelectorAll<HTMLElement>("[data-scene]").forEach(playScene);
+</script>
 
 <style>
   .poster {
@@ -90,23 +100,18 @@ const unlabeled = labels.length === 0;
     margin-top: 32px;
   }
 
-  .stage {
+  /* La abre src/scripts/scene.ts: --opening va de 0, completa, a 1, por ingredientes. */
+  .scene {
+    --shut: calc(1 - var(--opening, 1));
+  }
+
+  .layered .stage {
     display: grid;
     grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-    view-timeline: --stage block;
   }
 
-  .stage.unlabeled {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .flipped .stage:not(.unlabeled) {
+  .layered.flipped .stage {
     grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-  }
-
-  /* Las capas llegan por el slot: definen --open y --closed. */
-  .stage :global(.layer) {
-    transform: translateY(var(--open));
   }
 
   ul {
@@ -127,6 +132,8 @@ const unlabeled = labels.length === 0;
     font-size: clamp(0.9375rem, 1.35vw, 1.125rem);
     font-weight: 500;
     line-height: 1.1;
+    /* Los nombres aparecen cuando su capa ya se separó. */
+    opacity: calc((var(--opening, 1) - 0.6) * 3);
   }
 
   li::after {
@@ -145,38 +152,72 @@ const unlabeled = labels.length === 0;
     background: linear-gradient(to left, var(--line), var(--gold));
   }
 
-  /* La hamburguesa se desarma con el scroll. Sin soporte, queda desarmada y legible. */
-  @supports (animation-timeline: view()) {
-    @media (prefers-reduced-motion: no-preference) {
-      .stage :global(.layer) {
-        animation: open linear both;
-        animation-timeline: --stage;
-        animation-range: entry 45% cover 46%;
-      }
+  /*
+   * La escena mide más que la pantalla y la hamburguesa queda fija mientras se recorre.
+   * Completa ocupa el centro; al abrirse cede el lugar a los nombres.
+   */
+  @media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
+    .layered .scene {
+      --opening: 0;
+    }
 
-      li {
-        animation: label linear both;
-        animation-timeline: --stage;
-        animation-range: cover 34% cover 46%;
-      }
+    .layered .stage {
+      position: sticky;
+      top: max(calc(var(--header) + 32px), 22svh);
+    }
+
+    .layered .art {
+      --toward: -1;
+      --center: 33%;
+      --grow: 0.24;
+      transform: translateX(calc(var(--toward) * var(--center) * var(--shut)))
+        scale(calc(1 + var(--grow) * var(--shut)));
+    }
+
+    .layered.flipped .art {
+      --toward: 1;
+    }
+
+    .layered .scene::after {
+      content: "";
+      display: block;
+      height: 64svh;
     }
   }
 
-  @keyframes open {
-    from {
-      transform: translateY(var(--closed));
-    }
-    to {
-      transform: translateY(var(--open));
+  @media (max-width: 480px) and (prefers-reduced-motion: no-preference) and (scripting: enabled) {
+    .layered .art {
+      --center: 39%;
+      --grow: 0.5;
     }
   }
 
-  @keyframes label {
-    from {
-      opacity: 0;
+  @media (min-width: 861px) and (prefers-reduced-motion: no-preference) and (scripting: enabled) {
+    .layered .wrap {
+      align-items: stretch;
+      padding-block: 0;
     }
-    to {
-      opacity: 1;
+
+    .layered .copy,
+    .layered .stage {
+      position: sticky;
+      top: var(--header);
+      display: grid;
+      align-content: center;
+      height: calc(100svh - var(--header));
+      min-height: 540px;
+    }
+
+    .layered .art {
+      width: min(100%, calc((100svh - var(--header) - 72px) * var(--ratio)));
+    }
+
+    .layered.flipped .art {
+      justify-self: end;
+    }
+
+    .layered .scene::after {
+      height: 95svh;
     }
   }
 
@@ -189,17 +230,17 @@ const unlabeled = labels.length === 0;
       order: 0;
     }
 
-    .stage:not(.unlabeled) {
+    .layered .stage {
       max-width: 560px;
     }
   }
 
   @media (max-width: 480px) {
-    .stage:not(.unlabeled) {
+    .layered .stage {
       grid-template-columns: minmax(0, 11fr) minmax(0, 14fr);
     }
 
-    .flipped .stage:not(.unlabeled) {
+    .layered.flipped .stage {
       grid-template-columns: minmax(0, 14fr) minmax(0, 11fr);
     }
 

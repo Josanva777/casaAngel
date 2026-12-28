@@ -6,9 +6,12 @@ import {
   DELIVERY,
   EMPTY_ORDER,
   formatPrice,
+  isStepComplete,
   MAX_PER_ITEM,
   orderMessage,
   parseOrder,
+  pendingStep,
+  STEP,
   totalOf,
   whatsappUrl,
 } from "./order.ts";
@@ -78,6 +81,34 @@ describe("orderMessage", () => {
     assert.match(message, /Recojo en el local/);
     assert.match(message, /\*Total:\* \$40\.000/);
     assert.doesNotMatch(message, /Cra 1|Indicaciones/);
+  });
+});
+
+describe("orderMessage con combos", () => {
+  it("dice qué incluye cada combo", () => {
+    const combos = [{ id: "combo", name: "Combo Clásica", price: 35000, includes: "con papas y bebida de 250 ml" }];
+    assert.match(
+      orderMessage(changeQuantity(EMPTY_ORDER, "combo", 1), combos),
+      /^1 x Combo Clásica, con papas y bebida de 250 ml: \$35\.000$/m,
+    );
+  });
+});
+
+describe("pendingStep", () => {
+  const withBurger = changeQuantity(EMPTY_ORDER, "mixta", 1);
+
+  it("avanza en orden hasta que el pedido está completo", () => {
+    assert.equal(pendingStep(EMPTY_ORDER), STEP.BURGERS);
+    assert.equal(pendingStep(withBurger), STEP.DELIVERY);
+    const delivered = { ...withBurger, name: "Ana", address: "Cra 1 #2-3" };
+    assert.equal(pendingStep(delivered), STEP.PAYMENT);
+    assert.equal(pendingStep({ ...delivered, payment: "Efectivo" }), undefined);
+  });
+
+  it("para recoger no pide la dirección, a domicilio sí", () => {
+    const named = { ...withBurger, name: "Ana", address: "  " };
+    assert.equal(isStepComplete(named, STEP.DELIVERY), false);
+    assert.equal(isStepComplete({ ...named, delivery: DELIVERY.PICKUP }, STEP.DELIVERY), true);
   });
 });
 

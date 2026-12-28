@@ -84,12 +84,18 @@ interface VariantLabel {
   variant: Variant;
   label: string;
   productName: (burger: string) => string;
+  includes?: string;
 }
 
 const VARIANT_LABELS: readonly VariantLabel[] = [
   { variant: VARIANT.SINGLE, label: "Sencilla", productName: (burger) => `${burger} sencilla` },
   { variant: VARIANT.DOUBLE, label: "Doble", productName: (burger) => `${burger} doble` },
-  { variant: VARIANT.COMBO, label: "Combo", productName: (burger) => `Combo ${burger}` },
+  {
+    variant: VARIANT.COMBO,
+    label: "Combo",
+    productName: (burger) => `Combo ${burger}`,
+    includes: "con papas y bebida de 250 ml",
+  },
 ];
 
 export interface BurgerProduct extends OrderProduct {
@@ -98,9 +104,10 @@ export interface BurgerProduct extends OrderProduct {
 
 /** Lo que se puede pedir de una hamburguesa: una entrada por cada versión con precio. */
 export function productsOf({ id, name, prices }: Burger): BurgerProduct[] {
-  return VARIANT_LABELS.flatMap(({ variant, label, productName }) => {
+  return VARIANT_LABELS.flatMap(({ variant, label, productName, includes }) => {
     const price = prices[variant];
-    return price === undefined ? [] : [{ id: `${id}-${variant}`, name: productName(name), label, price }];
+    if (price === undefined) return [];
+    return [{ id: `${id}-${variant}`, name: productName(name), label, price, ...(includes && { includes }) }];
   });
 }
 

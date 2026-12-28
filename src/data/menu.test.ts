@@ -19,6 +19,13 @@ describe("productsOf", () => {
     ]);
   });
 
+  it("solo los combos aclaran qué incluyen", () => {
+    const explained = MENU.flatMap(productsOf).filter(({ includes }) => includes !== undefined);
+    assert.ok(explained.every(({ label }) => label === "Combo"));
+    assert.equal(explained.length, MENU.length);
+    assert.ok(explained.every(({ includes }) => includes === "con papas y bebida de 250 ml"));
+  });
+
   it("no repite identificadores", () => {
     const ids = MENU.flatMap(productsOf).map(({ id }) => id);
     assert.equal(new Set(ids).size, ids.length);

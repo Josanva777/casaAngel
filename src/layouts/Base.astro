@@ -25,11 +25,17 @@ const schema = {
   sameAs: [BUSINESS.instagram],
   address: {
     "@type": "PostalAddress",
-    streetAddress: BUSINESS.place,
+    streetAddress: BUSINESS.address,
     addressLocality: "Girardota",
     addressRegion: "Antioquia",
     addressCountry: "CO",
   },
+  geo: {
+    "@type": "GeoCoordinates",
+    latitude: BUSINESS.location.lat,
+    longitude: BUSINESS.location.lng,
+  },
+  hasMap: BUSINESS.maps,
 };
 ---
 

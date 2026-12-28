@@ -15,29 +15,35 @@ const percent = (value: number, total: number) => `${Math.round((value / total) 
 const cqi = (value: number) => `${Math.round((value / width) * 10000) / 100}cqi`;
 
 /* De abajo hacia arriba, para que cada capa tape a la que tiene debajo. */
-const painted = layers.map((layer, index) => ({ ...layer, closed: offsets[index] ?? 0 })).reverse();
+const stacked = layers.map((layer, index) => ({ ...layer, closed: offsets[index] ?? 0 })).reverse();
+const painted = [...stacked.filter(({ behind }) => behind), ...stacked.filter(({ behind }) => !behind)];
 ---
 
-<div class="photo" style={`aspect-ratio:${width}/${height}`} aria-hidden="true">
+<div
+  class="photo"
+  style={`--ratio:${width / height};--base:${cqi(offsets.at(-1) ?? 0)}`}
+  aria-hidden="true"
+>
   {
     painted.map(({ image, x, y, width: layerWidth, closed }) => (
       <img
-        class="layer"
         src={image.src}
         width={image.width}
         height={image.height}
         alt=""
         loading="lazy"
         decoding="async"
-        style={`left:${percent(x, width)};top:${percent(y, height)};width:${percent(layerWidth, width)};--open:0cqi;--closed:${cqi(closed)}`}
+        style={`left:${percent(x, width)};top:${percent(y, height)};width:${percent(layerWidth, width)};--closed:${cqi(closed)}`}
       />
     ))
   }
 </div>
 
 <style>
+  /* --shut la define la escena: 1 es completa, 0 es por ingredientes. */
   .photo {
     position: relative;
+    aspect-ratio: var(--ratio);
     container-type: inline-size;
   }
 
@@ -48,10 +54,12 @@ const painted = layers.map((layer, index) => ({ ...layer, closed: offsets[index]
     inset: auto 0 -7%;
     height: 17%;
     background: radial-gradient(closest-side, rgb(255 98 24 / 0.42), transparent);
+    transform: translateY(calc(var(--base) * var(--shut, 0)));
   }
 
   img {
     position: absolute;
     height: auto;
+    transform: translateY(calc(var(--closed) * var(--shut, 0)));
   }
 </style>

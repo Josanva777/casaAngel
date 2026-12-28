@@ -30,7 +30,7 @@ const posters = MENU.map((burger) => {
 
 <Base
   title="Casa Ángel Burger, hamburguesas en Girardota"
-  description="Hamburguesas con pan artesanal en el Mall de Santa Ana, Girardota. Descubre cada una capa por capa y haz tu pedido por WhatsApp."
+  description="Hamburguesas con pan artesanal en Girardota, Antioquia. Descubre cada una capa por capa y haz tu pedido por WhatsApp."
 >
   <IngredientSprite />
   <Header />
@@ -44,6 +44,7 @@ const posters = MENU.map((burger) => {
           name={burger.name}
           labels={labels}
           flipped={index % 2 === 1}
+          ratio={SCENE_WIDTH / height}
         >
           <p>{burger.description}</p>
           <VariantPicker products={productsOf(burger)} />

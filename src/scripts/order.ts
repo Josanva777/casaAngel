@@ -2,12 +2,19 @@ import {
   changeQuantity,
   countItems,
   DELIVERY,
+  formatPrice,
+  isStepComplete,
   MAX_PER_ITEM,
   orderMessage,
   parseOrder,
+  pendingStep,
+  STEP,
+  STEPS,
+  totalOf,
   whatsappUrl,
   type Order,
   type OrderProduct,
+  type Step,
 } from "../domain/order.ts";
 
 const STORAGE_KEY = "casa-angel:pedido";
@@ -30,31 +37,54 @@ const storage = {
   },
 };
 
-/** Muestra la *negrita* de WhatsApp como se verá en el chat. Usa nodos de texto, nunca HTML. */
+const element = (tag: "strong" | "span", text: string, className = ""): HTMLElement => {
+  const node = document.createElement(tag);
+  node.textContent = text;
+  node.className = className;
+  return node;
+};
+
+/**
+ * Muestra el mensaje como se verá en el chat: la *negrita* de WhatsApp y una línea que brilla
+ * donde todavía falta un dato. Usa nodos de texto, nunca HTML.
+ */
 function previewNodes(text: string): (string | HTMLElement)[] {
-  return text.split(/(\*[^*\n]+\*)/).map((part) => {
-    if (!/^\*[^*]+\*$/.test(part)) return part;
-    const bold = document.createElement("strong");
-    bold.textContent = part.slice(1, -1);
-    return bold;
+  return text.split("\n").flatMap((line, index) => {
+    const nodes = line
+      .split(/(\*[^*]+\*)/)
+      .map((part) => (/^\*[^*]+\*$/.test(part) ? element("strong", part.slice(1, -1)) : part));
+    const pending = line.endsWith(":* ") ? [element("span", "", "pending")] : [];
+    return [index > 0 ? "\n" : "", ...nodes, ...pending];
   });
 }
 
 function setupOrder(form: HTMLFormElement): void {
   const find = <T extends Element>(selector: string): T => {
-    const element = form.querySelector<T>(selector);
-    if (!element) throw new Error(`Falta ${selector} en el formulario de pedido`);
-    return element;
+    const found = form.querySelector<T>(selector);
+    if (!found) throw new Error(`Falta ${selector} en el formulario de pedido`);
+    return found;
   };
+  const findAll = <T extends Element>(selector: string): T[] => [...form.querySelectorAll<T>(selector)];
 
   const products = JSON.parse(form.dataset["products"] ?? "[]") as OrderProduct[];
   const phone = form.dataset["phone"] ?? "";
   const message = find<HTMLElement>("[data-message]");
   const emptyMessage = message.textContent;
   const send = find<HTMLAnchorElement>("[data-send]");
-  const sendLabel = find<HTMLElement>("[data-send-label]");
+  const next = find<HTMLButtonElement>("[data-next]");
+  const back = find<HTMLButtonElement>("[data-back]");
+  const hint = find<HTMLElement>("[data-hint]");
+  const total = find<HTMLElement>("[data-total]");
+  const totalLabel = find<HTMLElement>("[data-total-label]");
   const address = find<HTMLElement>("[data-address]");
-  const rows = [...form.querySelectorAll<HTMLElement>("[data-product]")];
+  const otherPayment = find<HTMLElement>("[data-payment-other]");
+  const other = find<HTMLInputElement>("[data-other]");
+  const tabs = findAll<HTMLButtonElement>("[data-go]");
+  const panels = findAll<HTMLElement>("[data-panel]");
+  const rows = findAll<HTMLElement>("[data-product]");
+  const variants = findAll<HTMLElement>("[data-variants]");
+  const badges = findAll<HTMLElement>("[data-burger-count]");
+  const methods = findAll<HTMLInputElement>("[name=method]");
   const addButtons = [...document.querySelectorAll<HTMLButtonElement>("[data-add]")];
   const counter = document.querySelector<HTMLElement>("[data-order-count]");
   const fields = {
@@ -65,24 +95,42 @@ function setupOrder(form: HTMLFormElement): void {
   };
 
   let order = parseOrder(storage.read(), products);
+  let step: Step = STEP.BURGERS;
+
+  const quantityOf = (productId = "") => order.quantities[productId] ?? 0;
 
   const render = () => {
     const text = orderMessage(order, products);
-    message.replaceChildren(...previewNodes(text || emptyMessage));
+    message.replaceChildren(...(text ? previewNodes(text) : [emptyMessage]));
+    message.toggleAttribute("data-written", text !== "");
     send.href = whatsappUrl(phone, text);
-    sendLabel.textContent = text ? "Enviar por WhatsApp" : "Escribir por WhatsApp";
-    address.hidden = order.delivery === DELIVERY.PICKUP;
-    fields.address.required = !address.hidden;
+
+    const pickup = order.delivery === DELIVERY.PICKUP;
+    address.hidden = pickup;
+    fields.address.required = !pickup;
+    otherPayment.hidden = !other.checked;
+    fields.payment.required = other.checked;
+    total.textContent = formatPrice(totalOf(order, products));
+    totalLabel.textContent = pickup ? "Total" : "Total sin domicilio";
 
     for (const row of rows) {
-      const quantity = order.quantities[row.dataset["product"] ?? ""] ?? 0;
+      const quantity = quantityOf(row.dataset["product"]);
+      row.toggleAttribute("data-chosen", quantity > 0);
       row.querySelector("output")!.value = String(quantity);
       row.querySelector<HTMLButtonElement>('[data-step="-1"]')!.disabled = quantity === 0;
       row.querySelector<HTMLButtonElement>('[data-step="1"]')!.disabled = quantity === MAX_PER_ITEM;
     }
 
+    variants.forEach((group, index) => {
+      const rowsInGroup = [...group.querySelectorAll<HTMLElement>("[data-product]")];
+      const count = rowsInGroup.reduce((sum, row) => sum + quantityOf(row.dataset["product"]), 0);
+      const badge = badges[index]!;
+      badge.hidden = count === 0;
+      badge.textContent = String(count);
+    });
+
     for (const button of addButtons) {
-      const quantity = order.quantities[button.dataset["add"] ?? ""] ?? 0;
+      const quantity = quantityOf(button.dataset["add"]);
       button.querySelector("[data-add-count]")!.textContent = quantity > 0 ? String(quantity) : "+";
       button.disabled = quantity === MAX_PER_ITEM;
     }
@@ -92,52 +140,143 @@ function setupOrder(form: HTMLFormElement): void {
       counter.hidden = count === 0;
       counter.textContent = String(count);
     }
+
+    for (const tab of tabs) {
+      tab.toggleAttribute("data-done", isStepComplete(order, tab.dataset["go"] as Step));
+    }
   };
 
-  const update = (next: Order) => {
-    order = next;
+  const update = (nextOrder: Order) => {
+    order = nextOrder;
+    hint.textContent = "";
     storage.write(order);
     render();
   };
 
-  fields.name.value = order.name;
-  fields.address.value = order.address;
-  fields.payment.value = order.payment;
-  fields.notes.value = order.notes;
-  find<HTMLInputElement>(`[name=delivery][value=${order.delivery}]`).checked = true;
+  const pickBurger = (burgerId: string) => {
+    find<HTMLInputElement>(`[name=burger][value="${burgerId}"]`).checked = true;
+    for (const group of variants) group.hidden = group.dataset["variants"] !== burgerId;
+  };
 
-  form.addEventListener("click", (event) => {
-    const button = (event.target as Element).closest<HTMLButtonElement>("[data-step]");
-    const id = button?.closest<HTMLElement>("[data-product]")?.dataset["product"];
-    if (button && id) update(changeQuantity(order, id, Number(button.dataset["step"])));
-  });
+  const showStep = (target: Step) => {
+    step = target;
+    const position = STEPS.indexOf(step);
+    hint.textContent = "";
+    for (const panel of panels) {
+      const index = STEPS.indexOf(panel.dataset["panel"] as Step);
+      panel.inert = index !== position;
+      panel.toggleAttribute("data-passed", index < position);
+    }
+    for (const tab of tabs) {
+      if (tab.dataset["go"] === step) tab.setAttribute("aria-current", "step");
+      else tab.removeAttribute("aria-current");
+    }
+    const last = position === STEPS.length - 1;
+    back.hidden = position === 0;
+    next.hidden = last;
+    send.hidden = !last;
+  };
 
-  form.addEventListener("input", () => {
-    const pickup = new FormData(form).get("delivery") === DELIVERY.PICKUP;
+  /** Cambia de paso por una acción del cliente: lleva el foco al título para que se anuncie. */
+  const goTo = (target: Step) => {
+    showStep(target);
+    find<HTMLElement>(`#step-${target}`).focus({ preventScroll: true });
+    if (form.getBoundingClientRect().top < 0) form.scrollIntoView();
+  };
+
+  /** Avisa qué falta en el paso y pone el foco ahí. */
+  const explainMissing = () => {
+    if (step === STEP.BURGERS) {
+      hint.textContent = "Agrega al menos una hamburguesa con el botón +.";
+      return;
+    }
+    const inputs = findAll<HTMLInputElement>(`[data-panel=${step}] :is(input, textarea)`);
+    inputs.find((input) => !input.closest("[hidden]") && !input.checkValidity())?.focus();
+    hint.textContent =
+      step === STEP.DELIVERY
+        ? `Completa tu nombre${order.delivery === DELIVERY.PICKUP ? "" : " y la dirección de entrega"}.`
+        : "Elige cómo prefieres pagar.";
+  };
+
+  const advance = () => {
+    if (!isStepComplete(order, step)) explainMissing();
+    else goTo(STEPS[STEPS.indexOf(step) + 1] ?? step);
+  };
+
+  const readFields = () => {
+    const data = new FormData(form);
+    const method = methods.find(({ checked }) => checked);
     update({
       ...order,
-      delivery: pickup ? DELIVERY.PICKUP : DELIVERY.DELIVERY,
+      delivery: data.get("delivery") === DELIVERY.PICKUP ? DELIVERY.PICKUP : DELIVERY.DELIVERY,
       name: fields.name.value,
       address: fields.address.value,
-      payment: fields.payment.value,
+      payment: method && method !== other ? method.value : fields.payment.value,
       notes: fields.notes.value,
     });
+  };
+
+  fields.name.value = order.name;
+  fields.address.value = order.address;
+  fields.notes.value = order.notes;
+  find<HTMLInputElement>(`[name=delivery][value=${order.delivery}]`).checked = true;
+  const savedMethod = methods.find(({ value }) => value !== "" && value === order.payment);
+  if (savedMethod) savedMethod.checked = true;
+  else if (order.payment) {
+    other.checked = true;
+    fields.payment.value = order.payment;
+  }
+
+  form.addEventListener("click", (event) => {
+    const button = (event.target as Element).closest<HTMLButtonElement>("button");
+    if (!button) return;
+    const productId = button.closest<HTMLElement>("[data-product]")?.dataset["product"];
+    if (productId) update(changeQuantity(order, productId, Number(button.dataset["step"])));
+    else if (button === next) advance();
+    else if (button === back) goTo(STEPS[STEPS.indexOf(step) - 1] ?? step);
+    else if (button.dataset["go"]) goTo(button.dataset["go"] as Step);
+  });
+
+  form.addEventListener("input", (event) => {
+    const input = event.target as HTMLInputElement;
+    if (input.name === "burger") {
+      pickBurger(input.value);
+      return;
+    }
+    readFields();
+    if (input === other) fields.payment.focus();
+  });
+
+  /* Enter en un campo avanza, como en cualquier formulario. */
+  form.addEventListener("keydown", (event) => {
+    const input = event.target;
+    if (event.key !== "Enter" || !(input instanceof HTMLInputElement)) return;
+    event.preventDefault();
+    if (step === STEP.PAYMENT) send.click();
+    else advance();
   });
 
   form.addEventListener("submit", (event) => event.preventDefault());
 
-  /* Sin hamburguesas es un chat normal; con pedido, primero tienen que estar los datos. */
   send.addEventListener("click", (event) => {
-    if (countItems(order) > 0 && !form.reportValidity()) event.preventDefault();
+    const pending = pendingStep(order);
+    if (!pending) return;
+    event.preventDefault();
+    if (pending !== step) goTo(pending);
+    explainMissing();
   });
 
   for (const button of addButtons) {
     button.addEventListener("click", () => {
       const id = button.dataset["add"];
-      if (id) update(changeQuantity(order, id, 1));
+      if (!id) return;
+      update(changeQuantity(order, id, 1));
+      const group = rows.find((row) => row.dataset["product"] === id)?.closest<HTMLElement>("[data-variants]");
+      if (group?.dataset["variants"]) pickBurger(group.dataset["variants"]);
     });
   }
 
+  showStep(step);
   render();
 }
 

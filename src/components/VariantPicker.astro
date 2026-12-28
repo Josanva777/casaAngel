@@ -11,10 +11,13 @@ const { products } = Astro.props;
 
 <ul>
   {
-    products.map(({ id, name, label, price }) => (
+    products.map(({ id, name, label, price, includes }) => (
       <li>
-        <button type="button" data-add={id} aria-label={`Agregar ${name}, ${formatPrice(price)}`}>
-          <span>{label}</span>
+        <button type="button" data-add={id} aria-label={`Agregar ${name}${includes ? `, ${includes}` : ""}, ${formatPrice(price)}`}>
+          <span>
+            {label}
+            {includes && <small>{includes}</small>}
+          </span>
           <strong>{formatPrice(price)}</strong>
           <span class="count" data-add-count aria-hidden="true">+</span>
         </button>
@@ -46,6 +49,13 @@ const { products } = Astro.props;
     background: none;
     text-align: left;
     cursor: pointer;
+  }
+
+  small {
+    display: block;
+    color: var(--ash);
+    font-size: 0.9375rem;
+    line-height: 1.3;
   }
 
   strong {

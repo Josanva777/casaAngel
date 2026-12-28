@@ -145,7 +145,7 @@ export function lightFire(canvas: HTMLCanvasElement): void {
   const resize = () => {
     const { clientWidth, clientHeight } = canvas;
     if (!clientWidth || !clientHeight) return;
-    const scale = Math.min(1, MAX_WIDTH / clientWidth);
+    const scale = Math.min(1, MAX_WIDTH / clientWidth) * Number(canvas.dataset["detail"]);
     canvas.width = Math.round(clientWidth * scale);
     canvas.height = Math.round(clientHeight * scale);
     gl.viewport(0, 0, canvas.width, canvas.height);

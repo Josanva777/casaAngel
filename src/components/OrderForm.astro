@@ -2,96 +2,190 @@
 import { BUSINESS } from "../data/business.ts";
 import { MENU, productsOf } from "../data/menu.ts";
 import { BURGER_PHOTOS } from "../data/photos.ts";
-import { DELIVERY, formatPrice, whatsappUrl } from "../domain/order.ts";
+import { DELIVERY, formatPrice, STEP, whatsappUrl } from "../domain/order.ts";
+import Fire from "./Fire.astro";
+import Logo from "./Logo.astro";
 import ServedPhoto from "./ServedPhoto.astro";
 
-const products = MENU.flatMap(productsOf).map(({ id, name, price }) => ({ id, name, price }));
+const products = MENU.flatMap(productsOf);
+
+const steps = [
+  { id: STEP.BURGERS, label: "Hamburguesa" },
+  { id: STEP.DELIVERY, label: "Entrega" },
+  { id: STEP.PAYMENT, label: "Pago" },
+];
+
+/* La última opción deja escribir otro medio de pago. */
+const payments = ["Efectivo", "Transferencia"];
 ---
 
 <section id="pedido">
+  <Fire reach={0.5} detail={0.5} />
   <div class="wrap">
     <header>
       <h2>Arma tu pedido</h2>
-      <p>Elige tus hamburguesas, completa tus datos y envía todo en un solo mensaje de WhatsApp.</p>
+      <p>Tres pasos cortos y tu pedido llega completo a nuestro WhatsApp.</p>
       <noscript>
         <p>Tu navegador tiene JavaScript desactivado. Escríbenos directamente al {BUSINESS.phoneLabel}.</p>
       </noscript>
     </header>
 
-    <form id="order-form" data-phone={BUSINESS.phone} data-products={JSON.stringify(products)}>
-      <fieldset class="products">
-        <legend class="visually-hidden">Hamburguesas</legend>
-        {
-          MENU.map((burger) => (
-            <div class="burger">
-              <div class="thumb">
-                <ServedPhoto photo={BURGER_PHOTOS[burger.id]!.served} />
-              </div>
-              <div>
-                <h3>{burger.name}</h3>
-                {productsOf(burger).map(({ id, name, label, price }) => (
-                  <div class="product" data-product={id}>
-                    <p>
-                      {label} <strong>{formatPrice(price)}</strong>
-                    </p>
-                    <div class="stepper">
-                      <button type="button" data-step="-1" aria-label={`Quitar ${name}`} disabled>
-                        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12" /></svg>
-                      </button>
-                      <output aria-label={`Cantidad de ${name}`}>0</output>
-                      <button type="button" data-step="1" aria-label={`Agregar ${name}`}>
-                        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12M10 4v12" /></svg>
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          ))
-        }
-      </fieldset>
+    <form id="order-form" data-phone={BUSINESS.phone} data-products={JSON.stringify(products)} novalidate>
+      <div class="console glass">
+        <ol class="steps">
+          {
+            steps.map(({ id, label }, index) => (
+              <li>
+                <button type="button" data-go={id} aria-current={index === 0 ? "step" : undefined}>
+                  <span class="dot" aria-hidden="true">
+                    <span>{index + 1}</span>
+                    <svg viewBox="0 0 20 20"><path d="m4.500 10.500 3.700 3.700 7.300-8" /></svg>
+                  </span>
+                  {label}
+                </button>
+              </li>
+            ))
+          }
+        </ol>
 
-      <div class="details">
-        <fieldset class="delivery">
-          <legend>¿Cómo la prefieres?</legend>
-          <label><input type="radio" name="delivery" value={DELIVERY.DELIVERY} checked /><span>A domicilio</span></label>
-          <label><input type="radio" name="delivery" value={DELIVERY.PICKUP} /><span>Para recoger</span></label>
-        </fieldset>
-        <label class="field">
-          Tu nombre
-          <input id="order-name" name="name" autocomplete="name" maxlength="60" required />
-        </label>
-        <label class="field" data-address>
-          Dirección de entrega
-          <input id="order-address" name="address" autocomplete="street-address" maxlength="140" required />
-        </label>
-        <label class="field">
-          Método de pago
-          <input id="order-payment" name="payment" maxlength="60" required />
-        </label>
-        <label class="field">
-          Indicaciones (opcional)
-          <textarea id="order-notes" name="notes" rows="2" maxlength="280"></textarea>
-        </label>
+        <div class="panels">
+          <div class="panel" role="group" aria-labelledby="step-burgers" data-panel={STEP.BURGERS}>
+            <h3 id="step-burgers" tabindex="-1">¿Cuál se te antoja?</h3>
+            <div class="picks" role="radiogroup" aria-labelledby="step-burgers">
+              {
+                MENU.map((burger, index) => (
+                  <label class="pick">
+                    <input class="visually-hidden" type="radio" name="burger" value={burger.id} checked={index === 0} />
+                    <span class="tile">
+                      <span class="photo"><ServedPhoto photo={BURGER_PHOTOS[burger.id]!.served} /></span>
+                      {burger.name}
+                      <span class="badge" data-burger-count={burger.id} hidden />
+                    </span>
+                  </label>
+                ))
+              }
+            </div>
+            {
+              MENU.map((burger, index) => (
+                <div class="variants" data-variants={burger.id} hidden={index > 0}>
+                  {productsOf(burger).map(({ id, name, label, price, includes }) => (
+                    <div class="product" data-product={id}>
+                      <p>
+                        {label}
+                        {includes && (
+                          <small>
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.500 10.500 7 21h10l1.500-10.500M5.500 10.500c2 2 11 2 13 0M8 11V4.500h2.500V12m0-9H13v9m0-7.500h3V11" /></svg>
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8h12l-1.300 13H7.300L6 8Zm-1 0h14M12 8l1.200-5.500H16" /></svg>
+                            {includes[0]!.toUpperCase() + includes.slice(1)}
+                          </small>
+                        )}
+                      </p>
+                      <strong>{formatPrice(price)}</strong>
+                      <div class="stepper">
+                        <button type="button" data-step="-1" aria-label={`Quitar ${name}`} disabled>
+                          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12" /></svg>
+                        </button>
+                        <output aria-label={`Cantidad de ${name}`}>0</output>
+                        <button type="button" data-step="1" aria-label={`Agregar ${name}`}>
+                          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12M10 4v12" /></svg>
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ))
+            }
+          </div>
+
+          <div class="panel" role="group" aria-labelledby="step-delivery" data-panel={STEP.DELIVERY}>
+            <h3 id="step-delivery" tabindex="-1">¿Dónde la disfrutas?</h3>
+            <div class="choices" role="radiogroup" aria-labelledby="step-delivery">
+              <label class="choice">
+                <input class="visually-hidden" type="radio" name="delivery" value={DELIVERY.DELIVERY} checked />
+                <span>
+                  <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M11 25a3.500 3.500 0 1 1-7 0 3.500 3.500 0 0 1 7 0Zm17.500 0a3.500 3.500 0 1 1-7 0 3.500 3.500 0 0 1 7 0ZM11 25h6.500c.500-4.500 2-7.500 5-9.500L20.500 6H17m4.700 5.500L25 21.500M3 21.500c.700-3.300 3-5 6.500-5h7M3.500 8h9v8.500h-9z" /></svg>
+                  A domicilio
+                  <small>Te la llevamos a tu puerta</small>
+                </span>
+              </label>
+              <label class="choice">
+                <input class="visually-hidden" type="radio" name="delivery" value={DELIVERY.PICKUP} />
+                <span>
+                  <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 11h18l1.500 17h-21L7 11Zm4.500 3.500V9a4.500 4.500 0 0 1 9 0v5.500" /></svg>
+                  Para recoger
+                  <small>{BUSINESS.address.replace("-", "\u2011")}</small>
+                </span>
+              </label>
+            </div>
+            <label class="field">
+              <input id="order-name" name="name" autocomplete="name" maxlength="60" placeholder=" " required />
+              <span>Tu nombre</span>
+            </label>
+            <label class="field" data-address>
+              <input
+                id="order-address"
+                name="address"
+                autocomplete="street-address"
+                maxlength="140"
+                placeholder=" "
+                required
+              />
+              <span>Dirección de entrega</span>
+            </label>
+          </div>
+
+          <div class="panel" role="group" aria-labelledby="step-payment" data-panel={STEP.PAYMENT}>
+            <h3 id="step-payment" tabindex="-1">¿Cómo prefieres pagar?</h3>
+            <div class="chips" role="radiogroup" aria-labelledby="step-payment">
+              {
+                payments.map((payment) => (
+                  <label class="chip">
+                    <input class="visually-hidden" type="radio" name="method" value={payment} required />
+                    <span>{payment}</span>
+                  </label>
+                ))
+              }
+              <label class="chip">
+                <input class="visually-hidden" type="radio" name="method" value="" data-other required />
+                <span>Otro medio</span>
+              </label>
+            </div>
+            <label class="field" data-payment-other hidden>
+              <input id="order-payment" name="payment" maxlength="60" placeholder=" " />
+              <span>¿Con qué medio?</span>
+            </label>
+            <label class="field">
+              <textarea id="order-notes" name="notes" rows="3" maxlength="280" placeholder=" "></textarea>
+              <span>Indicaciones (opcional)</span>
+            </label>
+          </div>
+        </div>
+
+        <p class="hint" data-hint role="alert"></p>
+        <div class="controls">
+          <button type="button" class="link back" data-back hidden>Atrás</button>
+          <p class="total">
+            <span data-total-label>Total sin domicilio</span>
+            <strong data-total>{formatPrice(0)}</strong>
+          </p>
+          <button type="button" class="button" data-next>Continuar</button>
+          <a class="button" data-send href={whatsappUrl(BUSINESS.phone, "")} target="_blank" rel="noopener" hidden>
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+              <path fill="currentColor" d="M12 2a10 10 0 0 0-8.600 15L2 22l5.200-1.400A10 10 0 1 0 12 2Zm0 1.900a8.100 8.100 0 1 1-4.300 15l-.4-.2-2.700.7.7-2.600-.2-.4A8.100 8.100 0 0 1 12 3.900Zm-3 4c-.2 0-.5 0-.8.4-.3.300-1 1-1 2.300s1 2.700 1.200 2.900c.1.200 2 3.100 4.900 4.200 2.400 1 2.900.8 3.400.7.500 0 1.700-.7 1.900-1.300.2-.7.2-1.200.2-1.300-.1-.200-.300-.200-.600-.400l-1.900-.9c-.3-.1-.5-.1-.7.1l-.8 1.100c-.2.200-.300.200-.600.100-.300-.200-1.200-.5-2.300-1.400a8.500 8.500 0 0 1-1.500-2c-.2-.3 0-.4.100-.600l.4-.500.300-.4v-.5L9.800 8.300C9.600 7.900 9.400 7.900 9.200 7.900H9Z"></path>
+            </svg>
+            Enviar pedido
+          </a>
+        </div>
       </div>
 
-      <div class="ticket">
-        <p class="to">Mensaje para {BUSINESS.name}</p>
-        <p class="message" data-message>Agrega una hamburguesa y aquí aparecerá tu mensaje.</p>
-        <a
-          class="button"
-          data-send
-          href={whatsappUrl(BUSINESS.phone, "")}
-          target="_blank"
-          rel="noopener"
-        >
-          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
-            <path
-              d="M12 2a10 10 0 0 0-8.600 15L2 22l5.200-1.400A10 10 0 1 0 12 2Zm0 1.900a8.100 8.100 0 1 1-4.300 15l-.4-.2-2.700.7.7-2.600-.2-.4A8.100 8.100 0 0 1 12 3.900Zm-3 4c-.2 0-.5 0-.8.4-.3.300-1 1-1 2.300s1 2.700 1.200 2.900c.1.200 2 3.100 4.900 4.200 2.400 1 2.900.8 3.400.7.500 0 1.700-.7 1.900-1.300.2-.7.2-1.200.2-1.300-.1-.200-.300-.200-.600-.400l-1.900-.9c-.3-.1-.5-.1-.7.1l-.8 1.100c-.2.200-.300.200-.600.100-.300-.200-1.200-.5-2.300-1.400a8.500 8.500 0 0 1-1.500-2c-.2-.3 0-.4.100-.600l.4-.500.300-.4v-.5L9.800 8.300C9.600 7.900 9.400 7.900 9.200 7.900H9Z"
-              fill="currentColor"></path>
-          </svg>
-          <span data-send-label>Escribir por WhatsApp</span>
-        </a>
+      <div class="chat glass">
+        <div class="contact">
+          <span class="avatar"><Logo /></span>
+          <p>{BUSINESS.name}<small>Así llegará tu mensaje</small></p>
+        </div>
+        <div class="screen">
+          <p class="message" data-message>Elige una hamburguesa y mira cómo se escribe tu pedido.</p>
+        </div>
       </div>
     </form>
   </div>
@@ -103,7 +197,17 @@ const products = MENU.flatMap(productsOf).map(({ id, name, price }) => ({ id, na
 
 <style>
   section {
-    padding-block: clamp(56px, 7vw, 104px);
+    position: relative;
+    isolation: isolate;
+    padding-block: clamp(64px, 8vw, 120px) clamp(72px, 10vw, 150px);
+    overflow: clip;
+    background:
+      radial-gradient(44% 32% at 14% 36%, rgb(221 140 60 / 0.26), transparent),
+      radial-gradient(40% 46% at 88% 62%, rgb(255 86 20 / 0.28), transparent);
+  }
+
+  .wrap {
+    position: relative;
   }
 
   h2 {
@@ -112,55 +216,302 @@ const products = MENU.flatMap(productsOf).map(({ id, name, price }) => ({ id, na
 
   header p {
     max-width: 46ch;
-    margin-top: 22px;
+    margin-top: 18px;
     color: var(--ash);
     font-size: 1.15rem;
   }
 
   form {
     display: grid;
-    grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.9fr) minmax(0, 1.05fr);
-    gap: clamp(24px, 3.5vw, 56px);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 390px);
+    gap: clamp(18px, 2.4vw, 32px);
     align-items: start;
     margin-top: clamp(28px, 4vw, 48px);
   }
 
-  .burger {
-    display: grid;
-    grid-template-columns: 84px minmax(0, 1fr);
-    align-items: start;
-    gap: 18px;
-    padding-block: 18px;
-    border-bottom: 1px solid var(--line);
+  .console {
+    padding: clamp(18px, 2.6vw, 36px);
   }
 
-  .burger:first-of-type {
-    padding-top: 0;
+  /* --- pasos --- */
+  .steps {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .steps li {
+    position: relative;
+  }
+
+  .steps li + li::before {
+    content: "";
+    position: absolute;
+    top: 19px;
+    right: calc(50% + 28px);
+    left: calc(-50% + 28px);
+    height: 1px;
+    background: rgb(255 226 178 / 0.24);
+  }
+
+  .steps li:has([data-done]) + li::before {
+    background: linear-gradient(to right, var(--gold), var(--ember));
+    box-shadow: 0 0 12px var(--ember);
+  }
+
+  .steps button {
+    display: grid;
+    justify-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--ash);
+    font-size: 0.9375rem;
+    font-weight: 550;
+    cursor: pointer;
+  }
+
+  .steps button[aria-current] {
+    color: var(--paper);
+  }
+
+  .dot {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border: 1px solid rgb(255 226 178 / 0.34);
+    border-radius: 50%;
+    background: rgb(12 7 4 / 0.55);
+    font: 400 1.2rem/1 var(--display);
+    transition:
+      background 0.3s,
+      box-shadow 0.3s,
+      color 0.3s;
+  }
+
+  .dot > * {
+    grid-area: 1 / 1;
+  }
+
+  .dot svg {
+    width: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    opacity: 0;
+  }
+
+  [data-done] .dot,
+  [aria-current] .dot {
+    border-color: var(--gold);
+    background: var(--gold);
+    color: var(--black);
+  }
+
+  [aria-current] .dot {
+    box-shadow:
+      0 0 0 5px rgb(221 167 92 / 0.2),
+      0 0 34px rgb(255 106 31 / 0.65);
+  }
+
+  [data-done]:not([aria-current]) .dot span {
+    opacity: 0;
+  }
+
+  [data-done]:not([aria-current]) .dot svg {
+    opacity: 1;
+  }
+
+  /* --- paneles: ocupan el mismo lugar, así la consola no salta de tamaño --- */
+  .panels {
+    display: grid;
+    margin-top: clamp(24px, 3vw, 38px);
+  }
+
+  .panel {
+    grid-area: 1 / 1;
+    display: grid;
+    align-content: start;
+    gap: 16px;
+    /* Primero se va un paso y después entra el otro, para que los textos no se crucen. */
+    transition:
+      opacity 0.3s 0.14s,
+      transform 0.5s 0.14s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .panel[inert] {
+    transition:
+      opacity 0.14s,
+      transform 0.14s,
+      visibility 0s 0.14s;
+    visibility: hidden;
+    opacity: 0;
+    transform: translateX(34px);
+  }
+
+  .panel[data-passed] {
+    transform: translateX(-34px);
   }
 
   h3 {
-    margin-bottom: 8px;
-    font-size: 1.6rem;
+    font-size: clamp(1.7rem, 2.6vw, 2.2rem);
+    outline: none;
+  }
+
+  /* --- hamburguesas --- */
+  .picks {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    margin-top: 44px;
+  }
+
+  .tile {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    gap: 8px;
+    padding: 0 8px 14px;
+    border: 1px solid rgb(255 226 178 / 0.16);
+    border-radius: 20px;
+    background: linear-gradient(rgb(255 226 178 / 0.1), rgb(255 226 178 / 0.03));
+    font: 400 1.25rem/1 var(--display);
+    cursor: pointer;
+    transition:
+      border-color 0.25s,
+      background 0.25s,
+      box-shadow 0.25s;
+  }
+
+  .photo {
+    display: grid;
+    align-items: end;
+    width: min(82%, 128px);
+    height: 108px;
+    margin-top: -38px;
+    filter: drop-shadow(0 14px 14px rgb(0 0 0 / 0.55));
+    transition: transform 0.45s cubic-bezier(0.3, 1.6, 0.5, 1);
+  }
+
+  .tile:hover .photo {
+    transform: translateY(-4px) scale(1.04);
+  }
+
+  :checked + .tile {
+    border-color: var(--gold);
+    background: linear-gradient(rgb(255 176 92 / 0.3), rgb(255 106 31 / 0.12));
+    box-shadow: 0 12px 44px rgb(255 98 24 / 0.32);
+  }
+
+  :checked + .tile .photo {
+    transform: translateY(-8px) scale(1.12);
+  }
+
+  :focus-visible + span {
+    outline: 2px solid var(--paper);
+    outline-offset: 3px;
+  }
+
+  .badge {
+    position: absolute;
+    top: -12px;
+    right: 8px;
+    display: grid;
+    place-items: center;
+    min-width: 28px;
+    height: 28px;
+    padding-inline: 7px;
+    border-radius: 14px;
+    background: var(--ember);
+    color: var(--black);
+    font: 700 0.9375rem/1 var(--text);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .badge[hidden] {
+    display: none;
+  }
+
+  .variants {
+    display: grid;
+    gap: 10px;
+  }
+
+  .variants[hidden] {
+    display: none;
   }
 
   .product {
-    display: flex;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
     align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    min-height: 50px;
+    gap: 6px 18px;
+    min-height: 72px;
+    padding: 10px 12px 10px 20px;
+    border: 1px solid rgb(255 226 178 / 0.12);
+    border-radius: 18px;
+    background: rgb(10 6 3 / 0.38);
+    transition:
+      border-color 0.25s,
+      background 0.25s;
+  }
+
+  .product[data-chosen] {
+    border-color: rgb(221 167 92 / 0.75);
+    background: rgb(255 140 54 / 0.13);
+  }
+
+  .product p {
+    font-size: 1.1rem;
+    font-weight: 600;
+    line-height: 1.25;
   }
 
   .product strong {
-    margin-left: 6px;
     color: var(--gold);
-    font-weight: 600;
+    font: 400 1.5rem/1 var(--display);
+  }
+
+  small {
+    display: block;
+    color: var(--ash);
+    font-size: 0.9375rem;
+    font-weight: 400;
+    line-height: 1.3;
+  }
+
+  .product small {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px 5px;
+    margin-top: 3px;
+    color: #f0c790;
+  }
+
+  .product small svg {
+    width: 19px;
+    fill: none;
+    stroke: var(--gold);
+    stroke-width: 1.6;
+    stroke-linejoin: round;
+    stroke-linecap: round;
   }
 
   .stepper {
     display: grid;
-    grid-template-columns: 44px 32px 44px;
+    grid-template-columns: 44px 30px 44px;
     align-items: center;
+    padding: 3px;
+    border-radius: 26px;
+    background: rgb(255 226 178 / 0.09);
   }
 
   .stepper button {
@@ -168,24 +519,34 @@ const products = MENU.flatMap(productsOf).map(({ id, name, price }) => ({ id, na
     place-items: center;
     height: 44px;
     padding: 0;
-    border: 1px solid var(--bronze);
-    border-radius: 3px;
+    border: 0;
+    border-radius: 50%;
     background: none;
     color: var(--gold);
     cursor: pointer;
     transition:
       background 0.2s,
-      color 0.2s;
+      color 0.2s,
+      transform 0.15s;
   }
 
-  .stepper button:not(:disabled):hover {
+  .stepper [data-step="1"] {
     background: var(--gold);
     color: var(--black);
   }
 
+  .stepper button:not(:disabled):hover {
+    background: #f0c17c;
+    color: var(--black);
+  }
+
+  .stepper button:not(:disabled):active {
+    transform: scale(0.9);
+  }
+
   .stepper button:disabled {
-    border-color: var(--line);
-    color: #7d6a57;
+    background: none;
+    color: rgb(255 226 178 / 0.3);
     cursor: default;
   }
 
@@ -193,7 +554,7 @@ const products = MENU.flatMap(productsOf).map(({ id, name, price }) => ({ id, na
     width: 20px;
     fill: none;
     stroke: currentColor;
-    stroke-width: 2;
+    stroke-width: 2.2;
     stroke-linecap: round;
   }
 
@@ -203,147 +564,346 @@ const products = MENU.flatMap(productsOf).map(({ id, name, price }) => ({ id, na
     text-align: center;
   }
 
-  .details {
-    display: grid;
-    gap: 18px;
-  }
-
-  .delivery {
+  /* --- entrega y pago --- */
+  .choices {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 8px;
+    gap: 12px;
   }
 
-  legend,
-  .field {
-    font-weight: 550;
+  .choice span {
+    display: grid;
+    align-content: start;
+    height: 100%;
+    padding: 20px;
+    border: 1px solid rgb(255 226 178 / 0.16);
+    border-radius: 20px;
+    background: linear-gradient(rgb(255 226 178 / 0.09), rgb(255 226 178 / 0.03));
+    font: 400 1.35rem/1.15 var(--display);
+    cursor: pointer;
+    transition:
+      border-color 0.25s,
+      background 0.25s,
+      box-shadow 0.25s;
   }
 
-  .delivery legend {
-    padding: 0;
-    margin-bottom: 8px;
+  .choice svg {
+    width: 38px;
+    margin-bottom: 14px;
+    fill: none;
+    stroke: var(--gold);
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
   }
 
-  .delivery input {
-    position: absolute;
-    opacity: 0;
+  .choice small {
+    margin-top: 5px;
+    font-family: var(--text);
   }
 
-  .delivery span {
+  .choice :checked + span {
+    border-color: var(--gold);
+    background: linear-gradient(rgb(255 176 92 / 0.28), rgb(255 106 31 / 0.12));
+    box-shadow: 0 12px 44px rgb(255 98 24 / 0.28);
+  }
+
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .chip span {
     display: grid;
     place-items: center;
-    min-height: 48px;
-    border: 1px solid var(--bronze);
-    border-radius: 3px;
-    font-weight: 550;
+    min-height: 52px;
+    padding: 0 24px;
+    border: 1px solid rgb(255 226 178 / 0.22);
+    border-radius: 26px;
+    background: rgb(255 226 178 / 0.06);
+    font-weight: 600;
     cursor: pointer;
+    transition:
+      background 0.2s,
+      color 0.2s,
+      box-shadow 0.2s;
   }
 
-  .delivery input:checked + span {
+  .chip span:hover {
+    border-color: var(--gold);
+  }
+
+  .chip :checked + span {
     border-color: var(--gold);
     background: var(--gold);
     color: var(--black);
+    box-shadow: 0 8px 34px rgb(255 106 31 / 0.4);
   }
 
-  .delivery input:focus-visible + span {
-    outline: 2px solid var(--paper);
-    outline-offset: 3px;
-  }
-
+  /* El nombre del campo sube cuando se escribe. */
   .field {
-    display: grid;
-    gap: 8px;
+    position: relative;
+    display: block;
   }
 
   .field[hidden] {
     display: none;
   }
 
+  .field span {
+    position: absolute;
+    top: 20px;
+    left: 20px;
+    color: var(--ash);
+    line-height: 1.2;
+    pointer-events: none;
+    transform-origin: 0 0;
+    transition:
+      transform 0.2s,
+      color 0.2s;
+  }
+
   .field input,
   .field textarea {
+    display: block;
     width: 100%;
-    min-height: 48px;
-    padding: 11px 14px;
-    border: 1px solid var(--bronze);
-    border-radius: 3px;
-    background: var(--soot);
-    font-weight: 400;
-    resize: vertical;
+    min-height: 62px;
+    padding: 27px 20px 9px;
+    border: 1px solid rgb(255 226 178 / 0.2);
+    border-radius: 18px;
+    background: rgb(10 6 3 / 0.42);
+    line-height: 1.4;
+    resize: none;
+    transition:
+      border-color 0.2s,
+      box-shadow 0.2s;
   }
 
-  /* La comanda: borde inferior rasgado. */
-  .ticket {
-    --tooth: 14px;
-    display: grid;
+  .field :is(input, textarea):focus {
+    border-color: var(--gold);
+    outline: none;
+    box-shadow:
+      0 0 0 4px rgb(221 167 92 / 0.2),
+      0 10px 40px rgb(255 98 24 / 0.22);
+  }
+
+  .field :is(input, textarea):is(:focus, :not(:placeholder-shown)) + span {
+    color: var(--gold);
+    transform: translateY(-10px) scale(0.8);
+  }
+
+  .field input:-webkit-autofill {
+    -webkit-text-fill-color: var(--paper);
+    box-shadow: inset 0 0 0 100px #2a190d;
+  }
+
+  /* --- pie de la consola --- */
+  .hint {
+    margin-top: 14px;
+    color: #ffb27c;
+    font-weight: 550;
+  }
+
+  .hint:empty {
+    display: none;
+  }
+
+  .controls {
+    display: flex;
+    align-items: center;
+    gap: 14px 22px;
+    margin-top: 22px;
+    padding-top: 20px;
+    border-top: 1px solid rgb(255 226 178 / 0.16);
+  }
+
+  .total {
+    margin-right: auto;
+    line-height: 1.15;
+  }
+
+  .total span {
+    display: block;
+    color: var(--ash);
+    font-size: 0.9375rem;
+  }
+
+  .total strong {
+    font: 400 2rem/1.1 var(--display);
+  }
+
+  .controls .button {
+    min-height: 56px;
+    padding-inline: 1.7em;
+    border-radius: 28px;
+  }
+
+  .controls [hidden] {
+    display: none;
+  }
+
+  .back {
+    border: 0;
+    background: none;
+    text-decoration-line: underline;
+    cursor: pointer;
+  }
+
+  /* --- el chat --- */
+  .chat {
+    position: sticky;
+    top: calc(var(--header) + 24px);
+    overflow: hidden;
+  }
+
+  .contact {
+    display: flex;
+    align-items: center;
     gap: 14px;
-    padding: 24px 24px calc(24px + var(--tooth));
-    border-top: 2px solid var(--gold);
-    background: linear-gradient(#24170e, #1a110b);
-    clip-path: polygon(
-      0 0,
-      100% 0,
-      100% calc(100% - var(--tooth)),
-      90% 100%,
-      80% calc(100% - var(--tooth)),
-      70% 100%,
-      60% calc(100% - var(--tooth)),
-      50% 100%,
-      40% calc(100% - var(--tooth)),
-      30% 100%,
-      20% calc(100% - var(--tooth)),
-      10% 100%,
-      0 calc(100% - var(--tooth))
-    );
+    padding: 18px 22px;
+    border-bottom: 1px solid rgb(255 226 178 / 0.14);
+    font: 400 1.25rem/1.15 var(--display);
   }
 
-  .to {
-    font: 400 1.5rem/1.1 var(--display);
+  .contact small {
+    font-family: var(--text);
+  }
+
+  .avatar {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 50px;
+    height: 50px;
+    border: 1px solid var(--gold);
+    border-radius: 50%;
+    background: var(--black);
+    color: var(--gold);
+  }
+
+  .avatar :global(svg) {
+    height: 32px;
+  }
+
+  .screen {
+    display: grid;
+    align-content: end;
+    min-height: 410px;
+    padding: 22px;
   }
 
   .message {
-    min-height: 11.5em;
+    color: var(--ash);
     overflow-wrap: anywhere;
     white-space: pre-line;
   }
 
-  .ticket .button {
-    outline-offset: -6px;
+  .message[data-written] {
+    position: relative;
+    margin-left: 14px;
+    padding: 16px 18px;
+    border-radius: 20px 20px 5px;
+    background: linear-gradient(160deg, #6d4420, #4a2810);
+    box-shadow: 0 14px 40px rgb(0 0 0 / 0.4);
+    color: var(--paper);
+  }
+
+  .message :global(.pending) {
+    display: inline-block;
+    width: 5.500em;
+    height: 0.6em;
+    border-radius: 0.3em;
+    background: linear-gradient(100deg, rgb(255 226 178 / 0.14) 30%, rgb(255 226 178 / 0.45) 50%, rgb(255 226 178 / 0.14) 70%) 0 / 300% 100%;
+    animation: shimmer 2.2s linear infinite;
+  }
+
+  @keyframes shimmer {
+    from {
+      background-position: 100% 0;
+    }
+    to {
+      background-position: 0 0;
+    }
   }
 
   @media (max-width: 1040px) {
     form {
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      grid-template-columns: minmax(0, 1fr);
     }
 
-    .ticket {
-      grid-column: 1 / -1;
+    .chat {
+      position: static;
     }
 
-    .message {
+    .screen {
       min-height: 0;
     }
   }
 
-  @media (max-width: 700px) {
-    form {
-      grid-template-columns: minmax(0, 1fr);
-    }
-  }
-
-  @media (max-width: 480px) {
-    .burger {
-      grid-template-columns: 64px minmax(0, 1fr);
-      gap: 14px;
+  @media (max-width: 640px) {
+    .glass {
+      border-radius: 24px;
+      backdrop-filter: blur(14px) saturate(150%);
     }
 
-    .product strong {
-      display: block;
-      margin-left: 0;
+    .wrap {
+      padding-inline: 14px;
+    }
+
+    header {
+      padding-inline: 6px;
+    }
+
+    /* Con poco ancho cada paso mide lo suyo: guardar el lugar dejaría un hueco enorme. */
+    .panel[inert] {
+      display: none;
+    }
+
+    .steps button {
+      font-size: 0.875rem;
+    }
+
+    .picks {
+      grid-template-columns: 1fr 1fr;
+      gap: 46px 10px;
+    }
+
+    .photo {
+      width: 104px;
+      height: 98px;
     }
 
     .product {
-      min-height: 58px;
-      line-height: 1.25;
+      grid-template-columns: minmax(0, 1fr) auto;
+      padding: 12px 10px 12px 16px;
+    }
+
+    .product strong {
+      grid-row: 2;
+    }
+
+    .product .stepper {
+      grid-row: 1 / 3;
+      grid-column: 2;
+    }
+
+    .choice span {
+      padding: 16px 14px;
+      font-size: 1.2rem;
+    }
+
+    .controls {
+      flex-wrap: wrap;
+    }
+
+    .controls .button {
+      flex: 1 1 100%;
+    }
+
+    .back {
+      order: 1;
+      margin-inline: auto;
     }
   }
 </style>

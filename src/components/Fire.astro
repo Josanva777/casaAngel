@@ -2,10 +2,14 @@
 interface Props {
   /** Alto medio de las llamas, como fracción del alto de la sección. */
   reach: number;
+  /** Resolución del lienzo. Detrás de un vidrio alcanza con la mitad y cuesta la cuarta parte. */
+  detail?: number;
 }
+
+const { reach, detail = 1 } = Astro.props;
 ---
 
-<canvas class="fire" data-fire data-reach={Astro.props.reach} aria-hidden="true"></canvas>
+<canvas class="fire" data-fire data-reach={reach} data-detail={detail} aria-hidden="true"></canvas>
 
 <script>
   import { lightFire } from "../scripts/fire.ts";

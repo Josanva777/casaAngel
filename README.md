@@ -6,19 +6,20 @@ Landing de una hamburguesería de Girardota, Antioquia. Astro y TypeScript estri
 
 - **Las hamburguesas son datos.** Receta y precios están en `src/data/menu.ts`; las capas fotografiadas, en `src/data/photos.ts`. El menú, los pósters y el formulario salen de ahí.
 - **Los ingredientes son geometría.** `src/art/` los dibuja con curvas y aleatoriedad con semilla fija, así cada build sale idéntico. Se definen una vez en un sprite y se reutilizan con `<use>`.
-- **El scroll las desarma, sin JavaScript.** Usa `animation-timeline: view()`. Donde no hay soporte, o con movimiento reducido, quedan desarmadas y legibles.
+- **El scroll las desarma.** La hamburguesa queda fija en pantalla: llega completa y se abre en ingredientes. `src/domain/scene.ts` traduce el scroll a apertura y `src/scripts/scene.ts` lo aplica. No usa `animation-timeline` porque el minificador la fusiona dentro de `animation` y la animación se pierde solo en producción. Sin JavaScript, o con movimiento reducido, quedan desarmadas y legibles.
 - **El fuego es WebGL, sin librerías.** `src/scripts/fire.ts` deforma ruido fractal en un shader. Se pausa fuera de pantalla, queda quieto con movimiento reducido y, sin WebGL, deja un resplandor de CSS.
-- **El pedido es el único estado.** Arma el mensaje de WhatsApp y lo recuerda en el navegador.
+- **El pedido es el único estado.** Son tres pasos (hamburguesa, entrega y pago) que arman el mensaje de WhatsApp a la vista y se recuerdan en el navegador.
+- **El mapa es real y tiene los colores de la marca.** MapLibre con datos de OpenStreetMap servidos por OpenFreeMap, sin clave. El estilo está en `src/data/map-style.ts`; la librería se descarga recién al acercarse a la sección.
 
 ## Estructura
 
 | Carpeta | Qué tiene |
 | --- | --- |
 | `src/domain` | Reglas puras y sus tests: apilado de capas y pedido |
-| `src/data` | Carta y datos del negocio |
+| `src/data` | Carta, datos del negocio y estilo del mapa |
 | `src/art` | Motor de ilustración |
 | `src/components` | Secciones de la página |
-| `src/scripts` | Conexión entre el formulario y el dominio |
+| `src/scripts` | Lo que corre en el navegador: pedido, scroll, fuego y mapa |
 
 ## Comandos
 
@@ -31,7 +32,7 @@ npm run check
 
 ## Precios
 
-Están en `src/data/menu.ts`, por versión: sencilla, doble y combo. Si una hamburguesa no tiene una versión, se omite y no aparece en el sitio. `src/data/menu.test.ts` los compara con la carta.
+Están en `src/data/menu.ts`, por versión: sencilla, doble y combo. Si una hamburguesa no tiene una versión, se omite y no aparece en el sitio. Ahí también está lo que incluye el combo. `src/data/menu.test.ts` los compara con la carta.
 
 ## Fotos
 
