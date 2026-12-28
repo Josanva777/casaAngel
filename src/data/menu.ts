@@ -1,0 +1,90 @@
+import { INGREDIENT as I, TONE, type Burger, type IngredientId } from "../domain/burger.ts";
+
+/** Ingredientes tomados de la carta y las publicaciones de @casaangelburger. */
+export const MENU: readonly Burger[] = [
+  {
+    id: "clasica",
+    name: "Clásica",
+    description: "La de siempre, con salsa dulce de pimentón y mozzarella derretida sobre la carne.",
+    tone: TONE.MUSTARD,
+    layers: [
+      I.CHEESE_BUN,
+      I.PEPPER_JAM,
+      I.BACON,
+      I.MOZZARELLA,
+      I.PATTY,
+      I.LETTUCE,
+      I.TOMATO,
+      I.CARAMELIZED_ONION,
+      I.CREAM_CHEESE,
+      I.CHEESE_BUN_BASE,
+    ],
+  },
+  {
+    id: "mixta",
+    name: "Mixta",
+    description: "Res y pollo en el mismo pan: carne con cheddar, pollo en BBQ y salsa de champiñones.",
+    tone: TONE.TOMATO,
+    layers: [
+      I.CHEESE_BUN,
+      I.BBQ_CHICKEN,
+      I.BACON,
+      I.CHEDDAR,
+      I.PATTY,
+      I.CARAMELIZED_ONION,
+      I.TOMATO,
+      I.LETTUCE,
+      I.MUSHROOM_SAUCE,
+      I.CHEESE_BUN_BASE,
+    ],
+  },
+  {
+    id: "philadelphia",
+    name: "Philadelphia",
+    description: "Un bloque de queso crema bañado en frutos rojos. Dulce arriba, ajo abajo.",
+    tone: TONE.BERRY,
+    layers: [
+      I.CHEESE_BUN,
+      I.BERRY_REDUCTION,
+      I.PHILADELPHIA,
+      I.BACON,
+      I.CHEDDAR,
+      I.PATTY,
+      I.LETTUCE,
+      I.TOMATO,
+      I.CARAMELIZED_ONION,
+      I.GARLIC_SAUCE,
+      I.CHEESE_BUN_BASE,
+    ],
+  },
+  {
+    id: "pulled-pork",
+    name: "Pulled Pork",
+    description: "Cerdo desmechado en salsa de panela encima de la carne. Nació para el Burger Master.",
+    tone: TONE.PANELA,
+    layers: [
+      I.BRIOCHE_BUN,
+      I.HOUSE_SAUCE,
+      I.PULLED_PORK,
+      I.BACON,
+      I.MOZZARELLA,
+      I.PATTY,
+      I.TOMATO,
+      I.LETTUCE,
+      I.BRIOCHE_BUN_BASE,
+    ],
+    labels: { [I.MOZZARELLA]: "Queso fundido", [I.PATTY]: "Carne premium" },
+  },
+];
+
+/** Dibujada a partir del póster de Qué Delicia Girardota 2026. Su receta exacta no está publicada. */
+export const ANGEL_LAYERS: readonly IngredientId[] = [
+  I.ONION_RING,
+  I.CHEESE_BUN,
+  I.BACON,
+  I.CHEDDAR,
+  I.PATTY,
+  I.TOMATO,
+  I.LETTUCE,
+  I.CHEESE_BUN_BASE,
+];

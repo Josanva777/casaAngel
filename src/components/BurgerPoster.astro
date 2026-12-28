@@ -1,0 +1,259 @@
+---
+import { INGREDIENTS } from "../art/ingredients.ts";
+import type { IngredientId, Tone } from "../domain/burger.ts";
+import { stackLayers } from "../domain/stack.ts";
+
+interface Props {
+  id: string;
+  name: string;
+  tone: Tone;
+  layers: readonly IngredientId[];
+  labels?: Partial<Record<IngredientId, string>> | undefined;
+  /** Oculta los nombres cuando la receta no está confirmada. */
+  unlabeled?: boolean;
+  flipped?: boolean;
+}
+
+const { id, name, tone, layers, labels = {}, unlabeled = false, flipped = false } = Astro.props;
+const stack = stackLayers(layers, {
+  thicknessOf: (layer) => INGREDIENTS[layer].thickness,
+  gap: 42,
+  padding: 36,
+});
+const px = (value: number) => `${Math.round(value * 10) / 10}px`;
+
+/* De arriba hacia abajo y sin repetir la tapa de abajo del pan. */
+const ingredients = stack.layers
+  .slice(1)
+  .reverse()
+  .map(({ id: layer, center }) => ({
+    label: labels[layer] ?? INGREDIENTS[layer].label,
+    top: `${Math.round((center / stack.height) * 1000) / 10}%`,
+  }));
+---
+
+<article id={id} class:list={["poster", { flipped }]} data-tone={tone} aria-labelledby={`${id}-name`}>
+  <slot name="background" />
+  <div class="wrap">
+    <div class="copy">
+      <h3 id={`${id}-name`}>{name}</h3>
+      <slot />
+    </div>
+    <div class:list={["stage", { unlabeled }]}>
+      {
+        !unlabeled && (
+          <ul aria-label={`Ingredientes de la ${name}, de arriba hacia abajo`}>
+            {ingredients.map(({ label, top }) => (
+              <li style={`top:${top}`}>
+                <span>{label}</span>
+              </li>
+            ))}
+          </ul>
+        )
+      }
+      <svg viewBox={`-196 0 392 ${stack.height}`} aria-hidden="true">
+        {
+          stack.layers.map(({ id: layer, open, closed }) => (
+            <g class="layer" style={`--open:${px(open)};--closed:${px(closed)}`}>
+              <use href={`#i-${layer}`} />
+            </g>
+          ))
+        }
+      </svg>
+    </div>
+  </div>
+</article>
+
+<style>
+  .poster {
+    --ground: var(--yellow);
+    --ink: var(--black);
+    position: relative;
+    isolation: isolate;
+    overflow: clip;
+    background: var(--ground);
+    color: var(--ink);
+  }
+
+  [data-tone="tomato"] {
+    --ground: var(--red);
+    --ink: var(--paper);
+    --button-bg: var(--paper);
+    --button-ink: var(--black);
+  }
+
+  [data-tone="berry"] {
+    --ground: var(--pink);
+  }
+
+  [data-tone="panela"] {
+    --ground: var(--caramel);
+  }
+
+  [data-tone="fire"] {
+    --ground: var(--black);
+    --ink: var(--paper);
+    --button-bg: var(--yellow);
+    --button-ink: var(--black);
+  }
+
+  .wrap {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+    align-items: center;
+    gap: clamp(24px, 5vw, 80px);
+    padding-block: clamp(40px, 5vw, 72px);
+  }
+
+  .flipped .copy {
+    order: 1;
+  }
+
+  .copy {
+    container-type: inline-size;
+  }
+
+  h3 {
+    font-size: clamp(3.2rem, 17cqi, 6.4rem);
+    line-height: 0.9;
+  }
+
+  .copy :global(p) {
+    max-width: 32ch;
+    margin-top: 26px;
+    font-size: clamp(1.1rem, 1.5vw, 1.35rem);
+    font-weight: 500;
+  }
+
+  .copy :global(.button) {
+    margin-top: 28px;
+  }
+
+  .stage {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    view-timeline: --stage block;
+  }
+
+  .stage.unlabeled {
+    grid-template-columns: minmax(0, 400px);
+    justify-content: center;
+  }
+
+  .flipped .stage:not(.unlabeled) {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
+
+  svg {
+    width: 100%;
+    overflow: visible;
+  }
+
+  .layer {
+    transform: translateY(var(--open));
+  }
+
+  ul {
+    position: relative;
+  }
+
+  .flipped ul {
+    order: 1;
+  }
+
+  li {
+    position: absolute;
+    inset-inline: 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    translate: 0 -50%;
+    font-size: clamp(0.9375rem, 1.4vw, 1.1875rem);
+    font-weight: 650;
+    line-height: 1.1;
+  }
+
+  li::after {
+    content: "";
+    flex: 1 0 14px;
+    height: 2px;
+    background: currentColor;
+  }
+
+  .flipped li {
+    flex-direction: row-reverse;
+    text-align: right;
+  }
+
+  /* La hamburguesa se desarma con el scroll. Sin soporte, queda desarmada y legible. */
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .layer {
+        animation: open linear both;
+        animation-timeline: --stage;
+        animation-range: entry 45% cover 46%;
+      }
+
+      li {
+        animation: label linear both;
+        animation-timeline: --stage;
+        animation-range: cover 34% cover 46%;
+      }
+    }
+  }
+
+  @keyframes open {
+    from {
+      transform: translateY(var(--closed));
+    }
+    to {
+      transform: translateY(var(--open));
+    }
+  }
+
+  @keyframes label {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  @media (max-width: 860px) {
+    .wrap {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .flipped .copy {
+      order: 0;
+    }
+
+    .stage:not(.unlabeled) {
+      max-width: 560px;
+    }
+
+    .stage.unlabeled {
+      grid-template-columns: minmax(0, 260px);
+    }
+  }
+
+  @media (max-width: 480px) {
+    .stage:not(.unlabeled) {
+      grid-template-columns: minmax(0, 11fr) minmax(0, 14fr);
+    }
+
+    .flipped .stage:not(.unlabeled) {
+      grid-template-columns: minmax(0, 14fr) minmax(0, 11fr);
+    }
+
+    li {
+      gap: 7px;
+      font-size: 0.875rem;
+    }
+
+    li::after {
+      flex-basis: 9px;
+    }
+  }
+</style>

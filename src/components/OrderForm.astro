@@ -1,0 +1,310 @@
+---
+import { BUSINESS } from "../data/business.ts";
+import { MENU } from "../data/menu.ts";
+import { DELIVERY, formatPrice, MAX_PER_ITEM, whatsappUrl } from "../domain/order.ts";
+import BurgerArt from "./BurgerArt.astro";
+
+const products = MENU.map(({ id, name, price }) => ({ id, name, price }));
+---
+
+<section id="pedido">
+  <div class="wrap">
+    <header>
+      <h2>Armá tu pedido</h2>
+      <p>Elegí, revisá el mensaje y mandalo por WhatsApp. Ahí mismo te confirman el total.</p>
+      <noscript>
+        <p>Tu navegador tiene JavaScript apagado. Escribinos directo al {BUSINESS.phoneLabel}.</p>
+      </noscript>
+    </header>
+
+    <form id="order-form" data-phone={BUSINESS.phone} data-products={JSON.stringify(products)}>
+      <fieldset class="products">
+        <legend class="visually-hidden">Hamburguesas</legend>
+        {
+          MENU.map(({ id, name, price, layers }) => (
+            <div class="product" data-product={id}>
+              <BurgerArt layers={layers} />
+              <p class="name">
+                {name}
+                {price !== undefined && <span>{formatPrice(price)}</span>}
+              </p>
+              <div class="stepper">
+                <button type="button" data-step="-1" aria-label={`Quitar una ${name}`} disabled>
+                  <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12" /></svg>
+                </button>
+                <output aria-label={`Cantidad de ${name}`}>0</output>
+                <button type="button" data-step="1" data-max={MAX_PER_ITEM} aria-label={`Agregar una ${name}`}>
+                  <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12M10 4v12" /></svg>
+                </button>
+              </div>
+            </div>
+          ))
+        }
+      </fieldset>
+
+      <div class="details">
+        <fieldset class="delivery">
+          <legend>¿Cómo la querés?</legend>
+          <label><input type="radio" name="delivery" value={DELIVERY.DELIVERY} checked /><span>A domicilio</span></label>
+          <label><input type="radio" name="delivery" value={DELIVERY.PICKUP} /><span>La recojo</span></label>
+        </fieldset>
+        <label class="field">
+          Tu nombre
+          <input id="order-name" name="name" autocomplete="name" maxlength="60" />
+        </label>
+        <label class="field" data-address>
+          Dirección en Girardota
+          <input id="order-address" name="address" autocomplete="street-address" maxlength="140" />
+        </label>
+        <label class="field">
+          ¿Algo más? Papas, jugo, sin cebolla…
+          <textarea id="order-notes" name="notes" rows="2" maxlength="280"></textarea>
+        </label>
+      </div>
+
+      <div class="ticket">
+        <p class="to">Mensaje para {BUSINESS.name}</p>
+        <p class="message" data-message>Agregá una hamburguesa y acá aparece tu mensaje.</p>
+        <a
+          class="button"
+          data-send
+          href={whatsappUrl(BUSINESS.phone, "")}
+          target="_blank"
+          rel="noopener"
+        >
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+            <path
+              d="M12 2a10 10 0 0 0-8.600 15L2 22l5.200-1.400A10 10 0 1 0 12 2Zm0 1.900a8.100 8.100 0 1 1-4.300 15l-.4-.2-2.700.7.7-2.600-.2-.4A8.100 8.100 0 0 1 12 3.900Zm-3 4c-.2 0-.5 0-.8.4-.3.300-1 1-1 2.300s1 2.700 1.200 2.900c.1.200 2 3.100 4.900 4.200 2.400 1 2.900.8 3.400.7.500 0 1.700-.7 1.900-1.300.2-.7.2-1.200.2-1.300-.1-.200-.300-.200-.600-.400l-1.900-.9c-.3-.1-.5-.1-.7.1l-.8 1.100c-.2.200-.300.200-.600.100-.300-.200-1.200-.5-2.300-1.400a8.500 8.500 0 0 1-1.500-2c-.2-.3 0-.4.100-.600l.4-.500.300-.4v-.5L9.800 8.300C9.600 7.900 9.400 7.900 9.200 7.900H9Z"
+              fill="currentColor"></path>
+          </svg>
+          <span data-send-label>Escribir por WhatsApp</span>
+        </a>
+      </div>
+    </form>
+  </div>
+</section>
+
+<script>
+  import "../scripts/order.ts";
+</script>
+
+<style>
+  section {
+    padding-block: clamp(48px, 6vw, 96px);
+    background: var(--paper);
+  }
+
+  h2 {
+    font-size: clamp(2.6rem, 5.4vw, 4.6rem);
+  }
+
+  header p {
+    max-width: 46ch;
+    margin-top: 22px;
+    font-size: 1.15rem;
+  }
+
+  form {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) minmax(0, 1fr);
+    gap: clamp(24px, 3.5vw, 56px);
+    align-items: start;
+    margin-top: clamp(28px, 4vw, 48px);
+  }
+
+  .product {
+    display: grid;
+    grid-template-columns: 84px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 14px;
+    padding-block: 12px;
+    border-bottom: 2px solid var(--black);
+  }
+
+  .product:first-of-type {
+    padding-top: 0;
+  }
+
+  .name {
+    font: 800 1.4rem/1.05 var(--display);
+  }
+
+  .name span {
+    display: block;
+    margin-top: 4px;
+    font: 500 1rem var(--text);
+  }
+
+  .stepper {
+    display: grid;
+    grid-template-columns: 44px 32px 44px;
+    align-items: center;
+  }
+
+  .stepper button {
+    display: grid;
+    place-items: center;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 12px;
+    background: var(--orange);
+    cursor: pointer;
+  }
+
+  .stepper button:disabled {
+    background: #eadfcd;
+    color: #85776a;
+    cursor: default;
+  }
+
+  .stepper svg {
+    width: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.6;
+    stroke-linecap: round;
+  }
+
+  output {
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+  }
+
+  .details {
+    display: grid;
+    gap: 18px;
+  }
+
+  .delivery {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  legend,
+  .field {
+    font-weight: 600;
+  }
+
+  .delivery legend {
+    padding: 0;
+    margin-bottom: 8px;
+  }
+
+  .delivery input {
+    position: absolute;
+    opacity: 0;
+  }
+
+  .delivery span {
+    display: grid;
+    place-items: center;
+    min-height: 48px;
+    border: 2px solid var(--black);
+    border-radius: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .delivery input:checked + span {
+    background: var(--black);
+    color: var(--paper);
+  }
+
+  .delivery input:focus-visible + span {
+    outline: 3px solid var(--orange);
+    outline-offset: 3px;
+  }
+
+  .field {
+    display: grid;
+    gap: 8px;
+  }
+
+  .field[hidden] {
+    display: none;
+  }
+
+  .field input,
+  .field textarea {
+    width: 100%;
+    min-height: 48px;
+    padding: 11px 14px;
+    border: 2px solid var(--black);
+    border-radius: 12px;
+    background: #fff;
+    font-weight: 400;
+    resize: vertical;
+  }
+
+  /* Recibo de papel: borde inferior rasgado. */
+  .ticket {
+    --tooth: 14px;
+    display: grid;
+    gap: 14px;
+    padding: 24px 24px calc(24px + var(--tooth));
+    background: var(--yellow);
+    clip-path: polygon(
+      0 0,
+      100% 0,
+      100% calc(100% - var(--tooth)),
+      90% 100%,
+      80% calc(100% - var(--tooth)),
+      70% 100%,
+      60% calc(100% - var(--tooth)),
+      50% 100%,
+      40% calc(100% - var(--tooth)),
+      30% 100%,
+      20% calc(100% - var(--tooth)),
+      10% 100%,
+      0 calc(100% - var(--tooth))
+    );
+  }
+
+  .to {
+    font: 800 1.3rem/1.1 var(--display);
+  }
+
+  .message {
+    min-height: 11.5em;
+    overflow-wrap: anywhere;
+    white-space: pre-line;
+  }
+
+  .ticket .button {
+    outline-offset: -6px;
+  }
+
+  @media (max-width: 1040px) {
+    form {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+
+    .ticket {
+      grid-column: 1 / -1;
+    }
+
+    .message {
+      min-height: 0;
+    }
+  }
+
+  @media (max-width: 700px) {
+    form {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  @media (max-width: 480px) {
+    .product {
+      grid-template-columns: 60px minmax(0, 1fr) auto;
+      gap: 10px;
+    }
+
+    .name {
+      font-size: 1.15rem;
+    }
+  }
+</style>

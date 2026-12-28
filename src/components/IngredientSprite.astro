@@ -1,0 +1,17 @@
+---
+import { INGREDIENTS } from "../art/ingredients.ts";
+
+/* Cada ingrediente se dibuja una sola vez; las hamburguesas lo reutilizan con <use>. */
+const defs = Object.entries(INGREDIENTS)
+  .map(([id, { art }]) => `<g id="i-${id}">${art}</g>`)
+  .join("");
+---
+
+<svg class="sprite" aria-hidden="true" width="0" height="0"><defs set:html={defs} /></svg>
+
+<style>
+  /* Con display:none algunos navegadores no resuelven los clipPath del sprite. */
+  .sprite {
+    position: absolute;
+  }
+</style>

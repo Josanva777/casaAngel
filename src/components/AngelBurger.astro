@@ -1,0 +1,95 @@
+---
+import { INGREDIENTS } from "../art/ingredients.ts";
+import { WING } from "../art/wing.ts";
+import { ANGEL_LAYERS } from "../data/menu.ts";
+import { INGREDIENT } from "../domain/burger.ts";
+import { stackLayers } from "../domain/stack.ts";
+
+const [, ...burger] = ANGEL_LAYERS;
+const { layers, height } = stackLayers(burger, {
+  thicknessOf: (id) => INGREDIENTS[id].thickness,
+  gap: 0,
+  padding: 0,
+});
+const base = 262;
+---
+
+<svg viewBox="-450 -262 900 610" role="img" aria-label="Hamburguesa con alas de fuego y un aro de cebolla como aureola">
+  <defs>
+    <pattern id="paper" width="76" height="76" patternUnits="userSpaceOnUse" patternTransform="scale(1 .36) rotate(45)">
+      <path d="M0 0h76v76H0z" fill="#fff8ea"></path>
+      <path d="M0 0h38v38H0zM38 38h38v38H38z" fill="#170b07"></path>
+    </pattern>
+  </defs>
+
+  <circle cy="60" r="300" fill="#ff8426"></circle>
+
+  <g transform="translate(96 128)"><g class="wing" set:html={WING} /></g>
+  <g transform="translate(-96 128) scale(-1 1)"><g class="wing" set:html={WING} /></g>
+
+  <path d="M-372 286L-196 214L212 208L392 276L236 334L-214 340Z" fill="#8e2a04" opacity=".5" transform="translate(6 10)"></path>
+  <path d="M-372 286L-196 214L212 208L392 276L236 334L-214 340Z" fill="url(#paper)"></path>
+  <ellipse cx="14" cy={base + 16} rx="178" ry="34" fill="#170b07" opacity=".45"></ellipse>
+
+  {
+    layers.map(({ id, closed }, index) => (
+      <g class="layer" style={`--i:${index}`}>
+        {index > 0 && (
+          <ellipse cy={base - height + closed + 5} rx="140" ry="31" fill="#1f0a03" opacity=".3" />
+        )}
+        <use href={`#i-${id}`} y={base - height + closed} />
+      </g>
+    ))
+  }
+
+  <g transform="translate(0 -50)"><use class="halo" href={`#i-${INGREDIENT.ONION_RING}`} /></g>
+</svg>
+
+<style>
+  svg {
+    width: 100%;
+    overflow: visible;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .layer {
+      animation: drop 0.55s cubic-bezier(0.3, 1.35, 0.5, 1) both;
+      animation-delay: calc(var(--i) * 60ms);
+    }
+
+    .wing {
+      animation:
+        unfold 0.8s 0.45s cubic-bezier(0.2, 1.3, 0.4, 1) both,
+        flap 3.4s 1.25s ease-in-out infinite alternate;
+    }
+
+    .halo {
+      animation: float 3.4s ease-in-out infinite alternate;
+    }
+  }
+
+  @keyframes drop {
+    from {
+      transform: translateY(-420px);
+      opacity: 0;
+    }
+  }
+
+  @keyframes unfold {
+    from {
+      transform: rotate(38deg) scale(0.2);
+    }
+  }
+
+  @keyframes flap {
+    to {
+      transform: rotate(6deg);
+    }
+  }
+
+  @keyframes float {
+    to {
+      transform: translateY(-14px);
+    }
+  }
+</style>

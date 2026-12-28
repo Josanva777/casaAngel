@@ -1,0 +1,99 @@
+---
+import Logo from "./Logo.astro";
+---
+
+<header>
+  <div class="wrap">
+    <a class="brand" href="#inicio">
+      <Logo />
+      <span>Casa Ángel <span class="burger">Burger</span></span>
+    </a>
+    <nav aria-label="Secciones">
+      <a href="#menu">Menú</a>
+      <a href="#local">El local</a>
+    </nav>
+    <a class="button" href="#pedido">
+      Tu pedido<span class="count" data-order-count hidden></span>
+    </a>
+  </div>
+</header>
+
+<style>
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: var(--black);
+    color: var(--paper);
+  }
+
+  .wrap {
+    display: flex;
+    align-items: center;
+    gap: clamp(14px, 3vw, 36px);
+    height: var(--header);
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-right: auto;
+    font: 800 1.3rem/1 var(--display);
+    text-decoration: none;
+  }
+
+  .brand :global(svg) {
+    height: 46px;
+    color: var(--orange);
+  }
+
+  nav {
+    display: flex;
+    gap: clamp(14px, 3vw, 32px);
+  }
+
+  nav a {
+    padding-block: 12px;
+    font-weight: 550;
+    text-decoration: none;
+  }
+
+  nav a:hover {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 6px;
+  }
+
+  .button {
+    --button-bg: var(--yellow);
+    --button-ink: var(--black);
+    min-height: 44px;
+    padding-block: 0;
+    white-space: nowrap;
+  }
+
+  .count {
+    display: grid;
+    place-items: center;
+    min-width: 26px;
+    height: 26px;
+    padding-inline: 6px;
+    border-radius: 13px;
+    background: var(--black);
+    color: var(--yellow);
+    font-size: 0.9rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .count[hidden] {
+    display: none;
+  }
+
+  @media (max-width: 640px) {
+    nav,
+    .burger {
+      display: none;
+    }
+  }
+</style>

@@ -1,0 +1,58 @@
+---
+import { BUSINESS } from "../data/business.ts";
+import Logo from "./Logo.astro";
+---
+
+<footer>
+  <div class="wrap">
+    <Logo />
+    <p class="line">Vení, probala y sacá tu propia conclusión.</p>
+    <ul>
+      <li><a href={BUSINESS.instagram} target="_blank" rel="noopener">Instagram, {BUSINESS.instagramHandle}</a></li>
+      <li><a href={`https://wa.me/${BUSINESS.phone}`} target="_blank" rel="noopener">WhatsApp, {BUSINESS.phoneLabel}</a></li>
+      <li>{BUSINESS.place}, {BUSINESS.city}</li>
+    </ul>
+  </div>
+</footer>
+
+<style>
+  footer {
+    background: var(--orange);
+  }
+
+  .wrap {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: clamp(20px, 4vw, 56px);
+    padding-block: clamp(36px, 4vw, 60px);
+  }
+
+  .wrap > :global(svg) {
+    height: 132px;
+  }
+
+  .line {
+    max-width: 16ch;
+    font: 800 clamp(1.7rem, 3vw, 2.6rem) / 1 var(--display);
+  }
+
+  li + li {
+    margin-top: 10px;
+  }
+
+  a {
+    font-weight: 600;
+    text-underline-offset: 4px;
+  }
+
+  @media (max-width: 760px) {
+    .wrap {
+      grid-template-columns: auto minmax(0, 1fr);
+    }
+
+    ul {
+      grid-column: 1 / -1;
+    }
+  }
+</style>

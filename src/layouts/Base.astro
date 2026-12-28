@@ -1,0 +1,58 @@
+---
+import "@fontsource/sansita/latin-800.css";
+import "@fontsource-variable/instrument-sans";
+import "../styles/global.css";
+import { BUSINESS } from "../data/business.ts";
+
+interface Props {
+  title: string;
+  description: string;
+}
+
+const { title, description } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+const canonical = new URL(Astro.url.pathname, Astro.site);
+const image = new URL(`${base}/og.png`, Astro.site);
+
+const schema = {
+  "@context": "https://schema.org",
+  "@type": "FastFoodRestaurant",
+  name: BUSINESS.name,
+  servesCuisine: "Hamburguesas",
+  telephone: `+${BUSINESS.phone}`,
+  url: canonical.href,
+  image: image.href,
+  sameAs: [BUSINESS.instagram],
+  address: {
+    "@type": "PostalAddress",
+    streetAddress: BUSINESS.place,
+    addressLocality: "Girardota",
+    addressRegion: "Antioquia",
+    addressCountry: "CO",
+  },
+};
+---
+
+<!doctype html>
+<html lang="es-CO">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#170b07" />
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" type="image/svg+xml" href={`${base}/favicon.svg`} />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="es_CO" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={image} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script is:inline type="application/ld+json" set:html={JSON.stringify(schema)} />
+  </head>
+  <body>
+    <slot />
+  </body>
+</html>

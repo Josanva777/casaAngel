@@ -1,0 +1,103 @@
+---
+import { BUSINESS } from "../data/business.ts";
+import AngelBurger from "./AngelBurger.astro";
+import Flames from "./Flames.astro";
+---
+
+<section id="inicio" class="hero">
+  <div class="fire"><Flames colors={["#f24a08", "#d3240c", "#170b07"]} height={300} seed={21} /></div>
+  <div class="wrap">
+    <div class="copy">
+      <h1>Antojate, que nosotros nos encargamos</h1>
+      <p>
+        Hamburguesas con pan queso y salsas artesanales, en el {BUSINESS.place}, Girardota.
+      </p>
+      <div class="actions">
+        <a class="button" href="#pedido">Armar mi pedido</a>
+        <a class="link" href="#menu">Ver las hamburguesas</a>
+      </div>
+    </div>
+    <div class="art"><AngelBurger /></div>
+  </div>
+</section>
+
+<style>
+  .hero {
+    position: relative;
+    isolation: isolate;
+    overflow: clip;
+    background: var(--orange);
+  }
+
+  .fire {
+    position: absolute;
+    inset: auto 0 -1px;
+    z-index: -1;
+    height: clamp(150px, 24vw, 300px);
+  }
+
+  .wrap {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.32fr);
+    align-items: center;
+    gap: 16px;
+    min-height: min(calc(100svh - var(--header)), 860px);
+    padding-block: 40px 72px;
+  }
+
+  h1 {
+    font-size: clamp(2.7rem, 5.1vw, 4.9rem);
+  }
+
+  .copy {
+    position: relative;
+    z-index: 1;
+    padding-bottom: clamp(0px, 9vw, 130px);
+  }
+
+  .copy p {
+    max-width: 34ch;
+    margin-top: 28px;
+    font-size: clamp(1.1rem, 1.4vw, 1.3rem);
+    font-weight: 500;
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 26px;
+    margin-top: 28px;
+  }
+
+  .link {
+    padding-block: 12px;
+    font-weight: 650;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 5px;
+  }
+
+  .art {
+    margin-right: clamp(-90px, -5vw, 0px);
+  }
+
+  @media (max-width: 860px) {
+    .wrap {
+      grid-template-columns: minmax(0, 1fr);
+      align-content: space-between;
+      gap: 28px;
+      padding-block: 36px 40px;
+    }
+
+    .copy {
+      padding-bottom: 0;
+    }
+
+    .art {
+      width: 116%;
+      max-width: 640px;
+      margin-inline: -8%;
+      justify-self: center;
+    }
+  }
+</style>
