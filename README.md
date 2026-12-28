@@ -42,4 +42,18 @@ Para cambiar una capa, reemplaza su `.webp` y ajusta `x`, `y` y `thickness` (cu�
 
 ## Deploy
 
-GitHub Actions publica en Pages con cada push a `main`. En **Settings → Pages → Source** tiene que estar elegido **GitHub Actions**.
+### Vercel
+
+Importá el repositorio en Vercel y elegí como **Root Directory** la carpeta que contiene `package.json`. `vercel.json` configura Astro, la instalación con `npm ci`, el build con `npm run build` y la salida `dist`.
+
+El sitio se publica en `/`, sin el prefijo `/casaAngel`, para que los estilos, las fuentes, los scripts y las imágenes usen la ruta correcta. Es un sitio estático y no requiere un adaptador de servidor.
+
+La URL canónica y la imagen para compartir usan `VERCEL_PROJECT_PRODUCTION_URL`, o `VERCEL_URL` si la primera no está disponible. Vercel proporciona esas variables sin `https://`; no hace falta escribir el dominio en el código. Mantené habilitada **Automatically expose System Environment Variables** en la configuración de variables de entorno del proyecto. En desarrollo local se usa `http://localhost:4321`.
+
+Después de subir estos cambios a la rama de producción conectada a Vercel, verificá el nuevo despliegue en `/`: los recursos deben cargarse sin el prefijo `/casaAngel`. Volver a desplegar un commit anterior no incorpora la corrección.
+
+Referencia: [variables de entorno del sistema de Vercel](https://vercel.com/docs/environment-variables/system-environment-variables).
+
+### GitHub Pages
+
+GitHub Actions conserva la publicación en Pages con cada push a `main`, pasando explícitamente su dominio y el prefijo `/casaAngel` al build. En **Settings → Pages → Source** tiene que estar elegido **GitHub Actions**.
