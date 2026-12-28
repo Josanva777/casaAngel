@@ -1,0 +1,33 @@
+---
+import { INGREDIENTS } from "../art/ingredients.ts";
+import type { IngredientId } from "../domain/burger.ts";
+import { stackLayers } from "../domain/stack.ts";
+
+interface Props {
+  layers: readonly IngredientId[];
+}
+
+const { layers, height } = stackLayers(Astro.props.layers, {
+  thicknessOf: (layer) => INGREDIENTS[layer].thickness,
+  gap: 42,
+  padding: 36,
+});
+const px = (value: number) => `${Math.round(value * 10) / 10}px`;
+---
+
+<svg viewBox={`-196 0 392 ${height}`} aria-hidden="true">
+  {
+    layers.map(({ id, open, closed }) => (
+      <g class="layer" style={`--open:${px(open)};--closed:${px(closed)}`}>
+        <use href={`#i-${id}`} />
+      </g>
+    ))
+  }
+</svg>
+
+<style>
+  svg {
+    width: 100%;
+    overflow: visible;
+  }
+</style>

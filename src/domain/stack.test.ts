@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { INGREDIENT } from "./burger.ts";
-import { stackLayers } from "./stack.ts";
+import { closingOffsets, stackLayers } from "./stack.ts";
 
 const { CHEESE_BUN, PATTY, CHEESE_BUN_BASE } = INGREDIENT;
 const stack = stackLayers([CHEESE_BUN, PATTY, CHEESE_BUN_BASE], {
@@ -28,5 +28,28 @@ describe("stackLayers", () => {
 
   it("la capa del medio no se mueve al abrir", () => {
     assert.equal(stack.layers[1]!.open, stack.layers[1]!.closed);
+  });
+});
+
+describe("closingOffsets", () => {
+  const slabs = [
+    { y: 0, height: 20, thickness: 0 },
+    { y: 50, height: 10, thickness: 6 },
+    { y: 100, height: 20, thickness: 15 },
+  ];
+
+  it("apoya cada capa fotografiada sobre la de abajo", () => {
+    const bottoms = closingOffsets(slabs).map((offset, i) => slabs[i]!.y + slabs[i]!.height + offset);
+    assert.equal(bottoms[2]! - bottoms[1]!, 15);
+    assert.equal(bottoms[1]! - bottoms[0]!, 6);
+  });
+
+  it("cierra hacia el centro: los extremos recorren lo mismo", () => {
+    const [top, , bottom] = closingOffsets(slabs);
+    assert.equal(top, -bottom!);
+  });
+
+  it("sin capas no hay nada que mover", () => {
+    assert.deepEqual(closingOffsets([]), []);
   });
 });

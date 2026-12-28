@@ -1,5 +1,7 @@
 ---
 import BurgerPoster from "../components/BurgerPoster.astro";
+import ExplodedArt from "../components/ExplodedArt.astro";
+import ExplodedPhoto from "../components/ExplodedPhoto.astro";
 import Flames from "../components/Flames.astro";
 import Footer from "../components/Footer.astro";
 import Header from "../components/Header.astro";
@@ -8,14 +10,24 @@ import IngredientSprite from "../components/IngredientSprite.astro";
 import Local from "../components/Local.astro";
 import MenuIndex from "../components/MenuIndex.astro";
 import OrderForm from "../components/OrderForm.astro";
+import PhotoBand from "../components/PhotoBand.astro";
 import VariantPicker from "../components/VariantPicker.astro";
 import { BUSINESS } from "../data/business.ts";
 import { ANGEL_LAYERS, MENU, productsOf } from "../data/menu.ts";
+import { BURGER_PHOTOS } from "../data/photos.ts";
 import { TONE } from "../domain/burger.ts";
 import { whatsappUrl } from "../domain/order.ts";
 import Base from "../layouts/Base.astro";
 
 const askForAngel = whatsappUrl(BUSINESS.phone, "¡Hola! ¿Tienen disponible hoy la Ángel de Fuego?");
+
+const SCENE_WIDTH = 600;
+const posters = MENU.map((burger) => {
+  const layers = BURGER_PHOTOS[burger.id]?.layers ?? [];
+  const height = Math.max(...layers.map((layer) => layer.y + layer.height));
+  const labels = layers.flatMap((layer) => layer.labels).map(({ text, at }) => ({ text, at: at / height }));
+  return { burger, layers, height, labels };
+});
 ---
 
 <Base
@@ -28,20 +40,22 @@ const askForAngel = whatsappUrl(BUSINESS.phone, "¡Hola! ¿Tienen disponible hoy
     <Hero />
     <MenuIndex />
     {
-      MENU.map((burger, index) => (
+      posters.map(({ burger, layers, height, labels }, index) => (
         <BurgerPoster
           id={burger.id}
           name={burger.name}
           tone={burger.tone}
-          layers={burger.layers}
+          labels={labels}
           flipped={index % 2 === 1}
         >
           <p>{burger.description}</p>
           <VariantPicker products={productsOf(burger)} />
+          <ExplodedPhoto slot="art" layers={layers} width={SCENE_WIDTH} height={height} />
         </BurgerPoster>
       ))
     }
-    <BurgerPoster id="angel-de-fuego" name="Ángel de Fuego" tone={TONE.FIRE} layers={ANGEL_LAYERS} unlabeled>
+    <BurgerPoster id="angel-de-fuego" name="Ángel de Fuego" tone={TONE.FIRE}>
+      <ExplodedArt slot="art" layers={ANGEL_LAYERS} />
       <div class="fire" slot="background">
         <Flames colors={["#7a1204", "#c4200d", "#ff6414", "#ffcb2e"]} height={420} seed={33} />
       </div>
@@ -51,6 +65,7 @@ const askForAngel = whatsappUrl(BUSINESS.phone, "¡Hola! ¿Tienen disponible hoy
       </p>
       <a class="button" href={askForAngel} target="_blank" rel="noopener">Consultar disponibilidad</a>
     </BurgerPoster>
+    <PhotoBand />
     <OrderForm />
     <Local />
   </main>

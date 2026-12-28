@@ -1,0 +1,70 @@
+---
+import photo from "../assets/fotos/philadelphia-servida.webp";
+---
+
+<section aria-labelledby="band-title">
+  <div class="wrap">
+    <div class="copy">
+      <h2 id="band-title">La Philadelphia, en persona</h2>
+      <p>Queso Philadelphia, frutos rojos, tocineta y carne.</p>
+      <a class="button" href="#pedido">Armar mi pedido</a>
+    </div>
+    <img
+      src={photo.src}
+      width={photo.width}
+      height={photo.height}
+      alt="Hamburguesa Philadelphia servida con papas y una gaseosa"
+      loading="lazy"
+      decoding="async"
+    />
+  </div>
+</section>
+
+<style>
+  section {
+    --button-bg: var(--yellow);
+    --button-ink: var(--black);
+    overflow: clip;
+    background: #000;
+    color: var(--paper);
+  }
+
+  .wrap {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+    align-items: center;
+    gap: clamp(24px, 5vw, 80px);
+  }
+
+  h2 {
+    font-size: clamp(2.4rem, 5vw, 4.4rem);
+  }
+
+  p {
+    max-width: 34ch;
+    margin-block: 24px 28px;
+    font-size: clamp(1.1rem, 1.5vw, 1.35rem);
+    font-weight: 500;
+  }
+
+  img {
+    width: 100%;
+    height: auto;
+    /* Funde los bordes de la foto con el fondo. */
+    mask-image: linear-gradient(to right, transparent, #000 14% 88%, transparent);
+  }
+
+  @media (max-width: 860px) {
+    .wrap {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0;
+      padding-top: 56px;
+    }
+
+    img {
+      width: calc(100% + var(--gutter) * 2);
+      max-width: none;
+      margin-inline: calc(var(--gutter) * -1);
+    }
+  }
+</style>

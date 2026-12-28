@@ -1,7 +1,8 @@
 ---
 import { MENU, startingPrice } from "../data/menu.ts";
+import { BURGER_PHOTOS } from "../data/photos.ts";
 import { formatPrice } from "../domain/order.ts";
-import BurgerArt from "./BurgerArt.astro";
+import ServedPhoto from "./ServedPhoto.astro";
 ---
 
 <section id="menu">
@@ -12,7 +13,7 @@ import BurgerArt from "./BurgerArt.astro";
         MENU.map((burger) => (
           <li>
             <a href={`#${burger.id}`}>
-              <BurgerArt layers={burger.layers} />
+              <ServedPhoto photo={BURGER_PHOTOS[burger.id]!.served} />
               <span>{burger.name}</span>
               <small>Desde {formatPrice(startingPrice(burger))}</small>
             </a>
@@ -59,11 +60,11 @@ import BurgerArt from "./BurgerArt.astro";
     font: 500 1.05rem/1 var(--text);
   }
 
-  a :global(svg) {
+  a :global(img) {
     transition: transform 0.25s cubic-bezier(0.3, 1.5, 0.5, 1);
   }
 
-  a:hover :global(svg) {
+  a:hover :global(img) {
     transform: translateY(-8px) rotate(-3deg);
   }
 

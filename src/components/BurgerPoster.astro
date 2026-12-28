@@ -1,34 +1,23 @@
 ---
-import { INGREDIENTS } from "../art/ingredients.ts";
-import type { IngredientId, Tone } from "../domain/burger.ts";
-import { stackLayers } from "../domain/stack.ts";
+import type { Tone } from "../domain/burger.ts";
+
+export interface PosterLabel {
+  text: string;
+  /** Altura dentro de la escena, de 0 a 1. */
+  at: number;
+}
 
 interface Props {
   id: string;
   name: string;
   tone: Tone;
-  layers: readonly IngredientId[];
-  /** Oculta los nombres cuando la receta no está confirmada. */
-  unlabeled?: boolean;
+  /** Sin etiquetas, la hamburguesa ocupa toda la escena. */
+  labels?: readonly PosterLabel[];
   flipped?: boolean;
 }
 
-const { id, name, tone, layers, unlabeled = false, flipped = false } = Astro.props;
-const stack = stackLayers(layers, {
-  thicknessOf: (layer) => INGREDIENTS[layer].thickness,
-  gap: 42,
-  padding: 36,
-});
-const px = (value: number) => `${Math.round(value * 10) / 10}px`;
-
-/* De arriba hacia abajo y sin repetir la tapa de abajo del pan. */
-const ingredients = stack.layers
-  .slice(1)
-  .reverse()
-  .map(({ id: layer, center }) => ({
-    label: INGREDIENTS[layer].label,
-    top: `${Math.round((center / stack.height) * 1000) / 10}%`,
-  }));
+const { id, name, tone, labels = [], flipped = false } = Astro.props;
+const unlabeled = labels.length === 0;
 ---
 
 <article id={id} class:list={["poster", { flipped }]} data-tone={tone} aria-labelledby={`${id}-name`}>
@@ -42,23 +31,15 @@ const ingredients = stack.layers
       {
         !unlabeled && (
           <ul aria-label={`Ingredientes de la ${name}, de arriba hacia abajo`}>
-            {ingredients.map(({ label, top }) => (
-              <li style={`top:${top}`}>
-                <span>{label}</span>
+            {labels.map(({ text, at }) => (
+              <li style={`top:${Math.round(at * 1000) / 10}%`}>
+                <span>{text}</span>
               </li>
             ))}
           </ul>
         )
       }
-      <svg viewBox={`-196 0 392 ${stack.height}`} aria-hidden="true">
-        {
-          stack.layers.map(({ id: layer, open, closed }) => (
-            <g class="layer" style={`--open:${px(open)};--closed:${px(closed)}`}>
-              <use href={`#i-${layer}`} />
-            </g>
-          ))
-        }
-      </svg>
+      <slot name="art" />
     </div>
   </div>
 </article>
@@ -143,12 +124,8 @@ const ingredients = stack.layers
     grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
   }
 
-  svg {
-    width: 100%;
-    overflow: visible;
-  }
-
-  .layer {
+  /* Las capas llegan por el slot: definen --open y --closed. */
+  .stage :global(.layer) {
     transform: translateY(var(--open));
   }
 
@@ -187,7 +164,7 @@ const ingredients = stack.layers
   /* La hamburguesa se desarma con el scroll. Sin soporte, queda desarmada y legible. */
   @supports (animation-timeline: view()) {
     @media (prefers-reduced-motion: no-preference) {
-      .layer {
+      .stage :global(.layer) {
         animation: open linear both;
         animation-timeline: --stage;
         animation-range: entry 45% cover 46%;

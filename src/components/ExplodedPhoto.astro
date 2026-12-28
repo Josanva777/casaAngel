@@ -1,0 +1,48 @@
+---
+import type { PhotoLayer } from "../data/photos.ts";
+import { closingOffsets } from "../domain/stack.ts";
+
+interface Props {
+  layers: readonly PhotoLayer[];
+  width: number;
+  height: number;
+}
+
+const { layers, width, height } = Astro.props;
+const offsets = closingOffsets(layers);
+const percent = (value: number, total: number) => `${Math.round((value / total) * 10000) / 100}%`;
+/* cqi: la distancia escala con el ancho de la foto. */
+const cqi = (value: number) => `${Math.round((value / width) * 10000) / 100}cqi`;
+
+/* De abajo hacia arriba, para que cada capa tape a la que tiene debajo. */
+const painted = layers.map((layer, index) => ({ ...layer, closed: offsets[index] ?? 0 })).reverse();
+---
+
+<div class="photo" style={`aspect-ratio:${width}/${height}`} aria-hidden="true">
+  {
+    painted.map(({ image, x, y, width: layerWidth, closed }) => (
+      <img
+        class="layer"
+        src={image.src}
+        width={image.width}
+        height={image.height}
+        alt=""
+        loading="lazy"
+        decoding="async"
+        style={`left:${percent(x, width)};top:${percent(y, height)};width:${percent(layerWidth, width)};--open:0cqi;--closed:${cqi(closed)}`}
+      />
+    ))
+  }
+</div>
+
+<style>
+  .photo {
+    position: relative;
+    container-type: inline-size;
+  }
+
+  img {
+    position: absolute;
+    height: auto;
+  }
+</style>

@@ -1,8 +1,9 @@
 ---
 import { BUSINESS } from "../data/business.ts";
 import { MENU, productsOf } from "../data/menu.ts";
+import { BURGER_PHOTOS } from "../data/photos.ts";
 import { DELIVERY, formatPrice, whatsappUrl } from "../domain/order.ts";
-import BurgerArt from "./BurgerArt.astro";
+import ServedPhoto from "./ServedPhoto.astro";
 
 const products = MENU.flatMap(productsOf).map(({ id, name, price }) => ({ id, name, price }));
 ---
@@ -23,7 +24,9 @@ const products = MENU.flatMap(productsOf).map(({ id, name, price }) => ({ id, na
         {
           MENU.map((burger) => (
             <div class="burger">
-              <BurgerArt layers={burger.layers} />
+              <div class="thumb">
+                <ServedPhoto photo={BURGER_PHOTOS[burger.id]!.served} />
+              </div>
               <div>
                 <h3>{burger.name}</h3>
                 {productsOf(burger).map(({ id, name, label, price }) => (
@@ -129,6 +132,12 @@ const products = MENU.flatMap(productsOf).map(({ id, name, price }) => ({ id, na
     gap: 18px;
     padding-block: 18px;
     border-bottom: 2px solid var(--black);
+  }
+
+  .thumb {
+    padding: 8px;
+    border-radius: 14px;
+    background: var(--black);
   }
 
   .burger:first-of-type {

@@ -47,3 +47,30 @@ export function stackLayers(
 
   return { height, layers };
 }
+
+export interface PhotoSlab {
+  /** Posición y alto en la foto original, con la hamburguesa desarmada. */
+  y: number;
+  height: number;
+  /** Cuánto levanta a la capa de encima cuando está armada. */
+  thickness: number;
+}
+
+/**
+ * Cuánto se mueve cada capa fotografiada, desde su lugar en la foto, para armar la hamburguesa.
+ * Recibe y devuelve las capas de arriba hacia abajo. El recorrido se reparte entre los dos
+ * extremos, así la hamburguesa se cierra hacia el centro de la escena.
+ */
+export function closingOffsets(topToBottom: readonly PhotoSlab[]): number[] {
+  const base = topToBottom.at(-1);
+  if (!base) return [];
+
+  let resting = base.y + base.height;
+  const offsets = [...topToBottom].reverse().map(({ y, height, thickness }) => {
+    const offset = resting - (y + height);
+    resting -= thickness;
+    return offset;
+  });
+  const travel = offsets.at(-1)!;
+  return offsets.reverse().map((offset) => offset - travel / 2);
+}
