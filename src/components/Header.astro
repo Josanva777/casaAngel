@@ -257,6 +257,17 @@ import Logo from "./Logo.astro";
     }
   }
 
+  /* Celulares plegables cerrados, o el texto muy agrandado. */
+  @media (max-width: 310px) {
+    .brand {
+      font-size: 1.15rem;
+    }
+
+    .cart svg {
+      display: none;
+    }
+  }
+
   @media (max-width: 640px) and (prefers-reduced-motion: no-preference) {
     header[data-compact] nav,
     header:not([data-compact]) .name {

@@ -30,7 +30,7 @@ export async function fly(burger: HTMLElement, button: Element, target: Element)
   const flight = document.createElement("div");
   flight.className = "flight";
   flight.setAttribute("aria-hidden", "true");
-  flight.style.cssText = `left:${from.x}px;top:${from.y}px;width:${width}px`;
+  flight.style.cssText = `left:${from.x - width / 2}px;top:${from.y - burger.offsetHeight / 2}px;width:${width}px`;
   const body = document.createElement("div");
   body.append(burger.cloneNode(true));
   flight.append(body);

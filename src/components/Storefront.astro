@@ -1,15 +1,18 @@
 ---
 import { MONOGRAM_VIEWBOX, monogramSvg } from "../art/monogram.ts";
-import { MENU } from "../data/menu.ts";
-import BurgerArt from "./BurgerArt.astro";
 
 const bulbs = Array.from({ length: 17 }, (_, i) => ({ x: 130 + i * 59, y: 168 + Math.sin(i * 1.57) * 8 }));
+/* Alternados: una tanda se enciende mientras la otra se apaga. */
+const turns = [0, 1].map((turn) => bulbs.filter((_, i) => i % 2 === turn));
+const posters = [150, 288, 426];
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
 const shelves = [250, 312, 374, 436];
 const bottles = ["#ffcb2e", "#ff6414", "#7fd0e8", "#8fd63f", "#fff8ea"];
 const stools = [90, 292, 770, 972];
 const leaves = [-34, -20, -7, 6, 20, 33];
 ---
 
+<div class="storefront">
 <svg viewBox="0 0 1200 640" role="img" aria-label="Ilustración del local de noche: paredes naranjas a media luz, mesas negras y la nevera de gaseosas">
   <defs>
     <radialGradient id="indoor" cx=".5" cy=".35" r=".75">
@@ -35,16 +38,9 @@ const leaves = [-34, -20, -7, 6, 20, 33];
   <text x="432" y="146" fill="#ffcb2e" class="sub">Burger</text>
 
   <path d={`M130 168${bulbs.map(({ x, y }) => `L${x} ${y}`).join("")}`} fill="none" stroke="#0b0705" stroke-width="3"></path>
-  {bulbs.map(({ x, y }, i) => <circle class="bulb" cx={x} cy={y + 9} r="7" fill="#ffe27a" style={`--i:${i % 4}`} />)}
+  {bulbs.map(({ x, y }) => <circle cx={x} cy={y + 9} r="7" fill="#ffe27a" />)}
 
-  {
-    MENU.slice(0, 3).map(({ layers }, i) => (
-      <g transform={`translate(${150 + i * 138} 240)`}>
-        <rect width="120" height="138" rx="6" fill="#0b0705" />
-        <svg x="14" y="16" width="92" height="106"><BurgerArt layers={layers} /></svg>
-      </g>
-    ))
-  }
+  {posters.map((x) => <rect x={x} y="240" width="120" height="138" rx="6" fill="#0b0705" />)}
 
   <rect x="150" y="408" width="560" height="152" fill="#1c110b"></rect>
   <rect x="136" y="396" width="588" height="20" rx="4" fill="#4a2410"></rect>
@@ -90,7 +86,6 @@ const leaves = [-34, -20, -7, 6, 20, 33];
       <path d={`M${x} 528h52v10h-6v72h-8v-50h-24v50h-8v-72h-6Z`} fill="#0b0705" />
     ))
   }
-  <svg x="196" y="416" width="72" height="62"><BurgerArt layers={MENU[1]!.layers} /></svg>
   <g transform="translate(908 470)">
     <path d="M-22 -46H22L16 0H-16Z" fill="#fff8ea"></path>
     <path d="M-20 -30H20L17 -8H-17Z" fill="#e0315b"></path>
@@ -108,10 +103,39 @@ const leaves = [-34, -20, -7, 6, 20, 33];
     <path d="M20 -46H46L34 14H12Z" fill="#d5c3a4"></path>
   </g>
 </svg>
+{/* Animar la opacidad de una capa entera no cuesta nada; cambiar el color de cada bombillo repintaba la página. */}
+{
+  turns.map((lit, turn) => (
+    <svg class="lights" viewBox="0 160 1200 36" aria-hidden="true" style={`--turn:${turn}`}>
+      {lit.map(({ x, y }) => <circle cx={x} cy={y + 9} r="7" fill="#ff9d2e" />)}
+    </svg>
+  ))
+}
+<img src={`${base}/afiches.svg`} width="1200" height="640" alt="" loading="lazy" decoding="async" />
+</div>
 
 <style>
-  svg {
+  .storefront {
+    position: relative;
+  }
+
+  svg,
+  img {
+    display: block;
     width: 100%;
+    height: auto;
+  }
+
+  img {
+    position: absolute;
+    inset: 0;
+  }
+
+  .lights {
+    position: absolute;
+    top: 25%;
+    left: 0;
+    opacity: 0;
   }
 
   .sign {
@@ -123,14 +147,14 @@ const leaves = [-34, -20, -7, 6, 20, 33];
   }
 
   @media (prefers-reduced-motion: no-preference) {
-    .bulb {
-      animation: glow 2.4s calc(var(--i) * -0.6s) ease-in-out infinite alternate;
+    .lights {
+      animation: glow 2.4s calc(var(--turn) * -2.4s) ease-in-out infinite alternate;
     }
   }
 
   @keyframes glow {
     to {
-      fill: #ff9d2e;
+      opacity: 1;
     }
   }
 </style>

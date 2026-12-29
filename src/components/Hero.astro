@@ -1,4 +1,5 @@
 ---
+import { Image } from "astro:assets";
 import photo from "../assets/fotos/portada.webp";
 import { BUSINESS } from "../data/business.ts";
 import { MENU, startingPrice } from "../data/menu.ts";
@@ -14,11 +15,12 @@ const from = formatPrice(Math.min(...MENU.map(startingPrice)));
   <Fire reach={0.47} />
   <div class="burger" style={`--ratio:${photo.width / photo.height}`}>
     <Halo />
-    <img
-      src={photo.src}
-      width={photo.width}
-      height={photo.height}
+    <Image
+      src={photo}
+      widths={[560, 800, photo.width]}
+      sizes="(max-width: 640px) 116vw, min(56vw, 940px)"
       alt="Hamburguesa Philadelphia con frutos rojos, servida con papas"
+      loading="eager"
       fetchpriority="high"
     />
   </div>
@@ -40,8 +42,8 @@ const from = formatPrice(Math.min(...MENU.map(startingPrice)));
     isolation: isolate;
     display: grid;
     align-items: center;
-    min-height: min(100svh, 980px);
-    overflow: clip;
+    min-height: min(var(--screen), 980px);
+    overflow: hidden;
   }
 
   .wrap {
@@ -74,7 +76,7 @@ const from = formatPrice(Math.min(...MENU.map(startingPrice)));
     right: 0;
     bottom: 0;
     /* En pantallas bajas se achica para que la aureola no quede detrás del encabezado. */
-    width: min(56vw, 940px, calc((100svh - var(--header) - 18px) / (1 / var(--ratio) + 0.13)));
+    width: min(56vw, 940px, calc((var(--screen) - var(--header) - 18px) / (1 / var(--ratio) + 0.13)));
   }
 
   img {
@@ -84,7 +86,36 @@ const from = formatPrice(Math.min(...MENU.map(startingPrice)));
     mask-image: linear-gradient(to top, transparent, #000 13%);
   }
 
-  @media (max-width: 860px) {
+  /* Con poco ancho el enlace baja, para no quedar encima de la hamburguesa. */
+  @media (max-width: 1180px) {
+    .actions {
+      max-width: 38vw;
+    }
+  }
+
+  /* Un celular acostado: el título al lado de la hamburguesa, los dos a la vista. */
+  @media (max-height: 500px) {
+    .wrap {
+      padding-block: calc(var(--header) + 8px) 34px;
+    }
+
+    h1 {
+      font-size: clamp(2rem, 5.2vw, 2.9rem);
+    }
+
+    p {
+      margin-top: 14px;
+      font-size: 1.0625rem;
+    }
+
+    .actions {
+      gap: 4px 24px;
+      margin-top: 18px;
+    }
+  }
+
+  /* Hasta 640 siempre, y las tabletas paradas. No alcanza con mirar la orientación: el teclado la cambia. */
+  @media (max-width: 640px), (max-width: 860px) and (orientation: portrait) {
     section {
       align-items: start;
       min-height: 0;
@@ -104,6 +135,8 @@ const from = formatPrice(Math.min(...MENU.map(startingPrice)));
     }
 
     .actions {
+      gap: 12px 30px;
+      max-width: none;
       margin-top: 24px;
     }
   }

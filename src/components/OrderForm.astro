@@ -57,7 +57,7 @@ const payments = ["Efectivo", "Transferencia"];
                   <label class="pick">
                     <input class="visually-hidden" type="radio" name="burger" value={burger.id} checked={index === 0} />
                     <span class="tile">
-                      <span class="photo"><ServedPhoto photo={BURGER_PHOTOS[burger.id]!.served} /></span>
+                      <span class="photo"><ServedPhoto photo={BURGER_PHOTOS[burger.id]!.served} sizes="128px" /></span>
                       {burger.name}
                       <span class="badge" data-burger-count={burger.id} hidden />
                     </span>
@@ -97,7 +97,8 @@ const payments = ["Efectivo", "Transferencia"];
             }
           </div>
 
-          <div class="panel" role="group" aria-labelledby="step-delivery" data-panel={STEP.DELIVERY}>
+          {/* Nacen cerrados: con mala conexión, el formulario se ve antes de que llegue el script. */}
+          <div class="panel" role="group" aria-labelledby="step-delivery" data-panel={STEP.DELIVERY} inert>
             <h3 id="step-delivery" tabindex="-1">¿Dónde la disfrutas?</h3>
             <div class="choices" role="radiogroup" aria-labelledby="step-delivery">
               <label class="choice">
@@ -134,7 +135,7 @@ const payments = ["Efectivo", "Transferencia"];
             </label>
           </div>
 
-          <div class="panel" role="group" aria-labelledby="step-payment" data-panel={STEP.PAYMENT}>
+          <div class="panel" role="group" aria-labelledby="step-payment" data-panel={STEP.PAYMENT} inert>
             <h3 id="step-payment" tabindex="-1">¿Cómo prefieres pagar?</h3>
             <div class="chips" role="radiogroup" aria-labelledby="step-payment">
               {
@@ -200,6 +201,7 @@ const payments = ["Efectivo", "Transferencia"];
     position: relative;
     isolation: isolate;
     padding-block: clamp(64px, 8vw, 120px) clamp(72px, 10vw, 150px);
+    overflow: hidden;
     overflow: clip;
     background:
       radial-gradient(44% 32% at 14% 36%, rgb(221 140 60 / 0.26), transparent),
@@ -844,6 +846,9 @@ const payments = ["Efectivo", "Transferencia"];
   @media (max-width: 640px) {
     .glass {
       border-radius: 24px;
+    }
+
+    :global(:root:not([data-calm])) .glass {
       backdrop-filter: blur(14px) saturate(150%);
     }
 
@@ -904,6 +909,36 @@ const payments = ["Efectivo", "Transferencia"];
     .back {
       order: 1;
       margin-inline: auto;
+    }
+  }
+
+  /* Pantallas mínimas: celulares plegables cerrados o texto muy agrandado. */
+  @media (max-width: 310px) {
+    .steps button {
+      font-size: 0.75rem;
+      letter-spacing: -0.02em;
+    }
+
+    .tile {
+      padding-inline: 2px;
+      font-size: 1.1rem;
+    }
+
+    .product {
+      gap: 6px;
+      padding-left: 12px;
+    }
+
+    .product strong {
+      font-size: 1.3rem;
+    }
+
+    .stepper {
+      grid-template-columns: 40px 24px 40px;
+    }
+
+    .stepper button {
+      height: 40px;
     }
   }
 </style>

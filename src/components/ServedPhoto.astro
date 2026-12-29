@@ -1,15 +1,18 @@
 ---
 import type { ImageMetadata } from "astro";
+import { Image } from "astro:assets";
 
 interface Props {
   photo: ImageMetadata;
+  /** Ancho con el que se ve, para que cada pantalla baje la versión justa. */
+  sizes: string;
 }
 
-const { photo } = Astro.props;
+const { photo, sizes } = Astro.props;
 ---
 
 {/* Decorativa: el nombre de la hamburguesa siempre está escrito al lado. */}
-<img src={photo.src} width={photo.width} height={photo.height} alt="" loading="lazy" decoding="async" />
+<Image src={photo} widths={[200, 360, photo.width]} sizes={sizes} alt="" />
 
 <style>
   img {

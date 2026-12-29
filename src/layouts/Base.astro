@@ -44,6 +44,8 @@ const schema = {
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    {/* Los estilos que dependen de JavaScript lo miran acá: `@media (scripting)` falta en muchos celulares. */}
+    <script is:inline>document.documentElement.setAttribute("data-js", "");</script>
     <title>{title}</title>
     <meta name="description" content={description} />
     <meta name="theme-color" content="#080504" />

@@ -55,6 +55,7 @@ const unlabeled = labels.length === 0;
   .poster {
     position: relative;
     isolation: isolate;
+    /* Con `hidden` la escena no podría quedar fija; donde falta `clip` recorta el body. */
     overflow: clip;
   }
 
@@ -85,6 +86,7 @@ const unlabeled = labels.length === 0;
   }
 
   h3 {
+    font-size: clamp(3.2rem, 7.4vw, 6.4rem);
     font-size: clamp(3.2rem, 17cqi, 6.4rem);
     line-height: 0.95;
   }
@@ -133,7 +135,7 @@ const unlabeled = labels.length === 0;
     display: flex;
     align-items: center;
     gap: 12px;
-    translate: 0 -50%;
+    transform: translateY(-50%);
     font-size: clamp(0.9375rem, 1.35vw, 1.125rem);
     font-weight: 500;
     line-height: 1.1;
@@ -160,18 +162,19 @@ const unlabeled = labels.length === 0;
   /*
    * La escena mide más que la pantalla y la hamburguesa queda fija mientras se recorre.
    * Completa ocupa el centro; al abrirse cede el lugar a los nombres.
+   * En un celular acostado no entra: ahí se ve abierta y pasa con el scroll normal.
    */
-  @media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
-    .layered .scene {
+  @media (prefers-reduced-motion: no-preference) and (min-height: 501px), (prefers-reduced-motion: no-preference) and (max-width: 480px) {
+    :global([data-js]) .layered .scene {
       --opening: 0;
     }
 
-    .layered .stage {
+    :global([data-js]) .layered .stage {
       position: sticky;
-      top: max(calc(var(--header) + 32px), 22svh);
+      top: max(calc(var(--header) + 32px), calc(var(--screen) * 0.22));
     }
 
-    .layered .art {
+    :global([data-js]) .layered .art {
       --toward: -1;
       --center: 33%;
       --grow: 0.24;
@@ -179,50 +182,50 @@ const unlabeled = labels.length === 0;
         scale(calc(1 + var(--grow) * var(--shut)));
     }
 
-    .layered.flipped .art {
+    :global([data-js]) .layered.flipped .art {
       --toward: 1;
     }
 
-    .layered .scene::after {
+    :global([data-js]) .layered .scene::after {
       content: "";
       display: block;
-      height: 64svh;
+      height: calc(var(--screen) * 0.64);
     }
   }
 
-  @media (max-width: 480px) and (prefers-reduced-motion: no-preference) and (scripting: enabled) {
-    .layered .art {
+  @media (max-width: 480px) and (prefers-reduced-motion: no-preference) {
+    :global([data-js]) .layered .art {
       --center: 39%;
       --grow: 0.5;
     }
   }
 
-  @media (min-width: 861px) and (prefers-reduced-motion: no-preference) and (scripting: enabled) {
-    .layered .wrap {
+  @media (min-width: 861px) and (min-height: 501px) and (prefers-reduced-motion: no-preference) {
+    :global([data-js]) .layered .wrap {
       align-items: stretch;
       padding-block: 0;
     }
 
-    .layered .copy,
-    .layered .stage {
+    :global([data-js]) .layered .copy,
+    :global([data-js]) .layered .stage {
       position: sticky;
       top: var(--header);
       display: grid;
       align-content: center;
-      height: calc(100svh - var(--header));
+      height: calc(var(--screen) - var(--header));
       min-height: 540px;
     }
 
-    .layered .art {
-      width: min(100%, calc((100svh - var(--header) - 72px) * var(--ratio)));
+    :global([data-js]) .layered .art {
+      width: min(100%, calc((var(--screen) - var(--header) - 72px) * var(--ratio)));
     }
 
-    .layered.flipped .art {
+    :global([data-js]) .layered.flipped .art {
       justify-self: end;
     }
 
-    .layered .scene::after {
-      height: 95svh;
+    :global([data-js]) .layered .scene::after {
+      height: calc(var(--screen) * 0.95);
     }
   }
 
@@ -249,13 +252,25 @@ const unlabeled = labels.length === 0;
       grid-template-columns: minmax(0, 14fr) minmax(0, 11fr);
     }
 
+    /* Los nombres largos ocupan dos renglones: se achican para no pisar al de abajo. */
     li {
       gap: 7px;
-      font-size: 0.875rem;
+      font-size: clamp(0.75rem, 3.8vw, 0.875rem);
+      line-height: 1.05;
     }
 
     li::after {
       flex-basis: 9px;
+    }
+  }
+
+  @media (max-width: 310px) {
+    li {
+      letter-spacing: -0.01em;
+    }
+
+    li::after {
+      display: none;
     }
   }
 </style>

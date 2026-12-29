@@ -13,7 +13,7 @@ import ServedPhoto from "./ServedPhoto.astro";
         MENU.map((burger) => (
           <li>
             <a href={`#${burger.id}`}>
-              <ServedPhoto photo={BURGER_PHOTOS[burger.id]!.served} />
+              <ServedPhoto photo={BURGER_PHOTOS[burger.id]!.served} sizes="(max-width: 700px) 42vw, min(20vw, 275px)" />
               <span>{burger.name}</span>
               <small>Desde {formatPrice(startingPrice(burger))}</small>
             </a>

@@ -1,4 +1,11 @@
+import maplibreCss from "maplibre-gl/dist/maplibre-gl.css?url";
 import { brandStyle } from "../data/map-style.ts";
+import { onceVisible } from "./visibility.ts";
+
+interface Connection {
+  saveData?: boolean;
+  effectiveType?: string;
+}
 
 /** Desde dónde llega la cámara y dónde se queda. */
 const FAR = { zoom: 13.2, pitch: 0, bearing: 28 };
@@ -12,30 +19,52 @@ const cardSpace = (container: HTMLElement) => {
   return { left: beside && card ? card.offsetLeft + card.offsetWidth : 0, top: 60, right: 0, bottom: 0 };
 };
 
-const onceVisible = (target: HTMLElement, options: IntersectionObserverInit) =>
+/** Con ahorro de datos o una red 2G, el mapa se baja solo si lo piden. Safari y Firefox no informan la conexión. */
+const isCostly = () => {
+  const { connection } = navigator as Navigator & { connection?: Connection };
+  return Boolean(connection?.saveData) || /2g/.test(connection?.effectiveType ?? "");
+};
+
+const onceClicked = (button: HTMLButtonElement) =>
   new Promise<void>((resolve) => {
-    const observer = new IntersectionObserver(([entry]) => {
-      if (!entry?.isIntersecting) return;
-      observer.disconnect();
-      resolve();
-    }, options);
-    observer.observe(target);
+    button.hidden = false;
+    button.addEventListener(
+      "click",
+      () => {
+        button.hidden = true;
+        resolve();
+      },
+      { once: true },
+    );
   });
 
-/** Si algo falla (sin WebGL, sin conexión), queda el resplandor de fondo y la tarjeta con la dirección. */
+/** Va antes que los estilos del sitio, que ajustan los de la librería. */
+const loadStyles = () =>
+  new Promise<unknown>((resolve, reject) => {
+    const link = document.createElement("link");
+    link.rel = "stylesheet";
+    link.href = maplibreCss;
+    link.addEventListener("load", resolve);
+    link.addEventListener("error", reject);
+    document.head.prepend(link);
+  });
+
+/** Si algo falla (sin WebGL, sin conexión), quedan el marcador sobre las brasas y la tarjeta con la dirección. */
 export async function openMap(container: HTMLElement): Promise<void> {
   const pin = container.querySelector<HTMLElement>("[data-map-pin]");
+  const ask = container.querySelector<HTMLButtonElement>("[data-map-ask]");
   const lat = Number(container.dataset["lat"]);
   const lng = Number(container.dataset["lng"]);
-  if (!pin) return;
+  if (!pin || !ask) return;
 
   /* La librería pesa: se pide recién cuando el mapa está por aparecer. */
   await onceVisible(container, { rootMargin: "600px" });
+  if (isCostly()) await onceClicked(ask);
   const [maplibre, worker] = await Promise.all([
     import("maplibre-gl"),
     /* Sin esto, MapLibre busca su worker en una ruta que no existe en el sitio compilado. */
     import("maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url"),
-    import("maplibre-gl/dist/maplibre-gl.css"),
+    loadStyles(),
     document.fonts.load("20px Sansita"),
     document.fonts.load("16px 'Instrument Sans Variable'"),
   ]);
@@ -71,7 +100,6 @@ export async function openMap(container: HTMLElement): Promise<void> {
   map.setPadding(space);
   map.addControl(new maplibre.NavigationControl({ visualizePitch: true }), "bottom-right");
 
-  pin.hidden = false;
   new maplibre.Marker({ element: pin, anchor: "bottom" }).setLngLat(center).addTo(map);
   /* En el celular la barra del navegador dispara `resize` al bajar, y `setPadding` cortaría el vuelo. */
   addEventListener("resize", () => {

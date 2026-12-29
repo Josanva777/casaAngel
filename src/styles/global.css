@@ -18,6 +18,14 @@
   --gutter: max(5vw, 20px);
   --content: 1240px;
   --header: 84px;
+  /* Alto de la pantalla con la barra del navegador a la vista. */
+  --screen: 100vh;
+}
+
+@supports (height: 100svh) {
+  :root {
+    --screen: 100svh;
+  }
 }
 
 *,
@@ -37,7 +45,14 @@ body {
   background: var(--black);
   color: var(--paper);
   font: 400 1.0625rem/1.5 var(--text);
-  overflow-x: clip;
+  overflow-x: hidden;
+}
+
+/* Con `hidden` alcanza; `clip` además no crea una zona de scroll propia. */
+@supports (overflow: clip) {
+  body {
+    overflow-x: clip;
+  }
 }
 
 h1,
@@ -160,6 +175,20 @@ textarea {
   }
 }
 
+/* Fuera de la pantalla nada se anima. Lo marca src/scripts/visibility.ts. */
+[data-asleep] *,
+[data-asleep] *::before,
+[data-asleep] *::after {
+  animation-play-state: paused !important;
+}
+
+/* En un equipo que no da abasto, los adornos quedan quietos. Lo marca src/scripts/pace.ts. */
+[data-calm] *,
+[data-calm] *::before,
+[data-calm] *::after {
+  animation: none !important;
+}
+
 /* Vidrio: solo sobre el fuego o el mapa, donde hay algo que dejar pasar. */
 .glass {
   border: 1px solid rgb(255 226 178 / 0.17);
@@ -172,6 +201,18 @@ textarea {
   backdrop-filter: blur(22px) saturate(165%);
 }
 
+/* Sin desenfoque el fondo se cierra: el texto se tiene que leer igual sobre las llamas. */
+[data-calm] .glass {
+  background: linear-gradient(150deg, rgb(50 30 16 / 0.94), rgb(18 10 6 / 0.95) 42%, rgb(36 18 9 / 0.94));
+  backdrop-filter: none;
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass {
+    background: linear-gradient(150deg, rgb(50 30 16 / 0.94), rgb(18 10 6 / 0.95) 42%, rgb(36 18 9 / 0.94));
+  }
+}
+
 /* La hamburguesa que vuela hasta "Tu pedido": la crea y la quita src/scripts/flight.ts. */
 .flight {
   /* Va completa, aunque en la carta ya esté abierta en ingredientes. */
@@ -179,7 +220,6 @@ textarea {
 
   position: fixed;
   z-index: 20;
-  translate: -50% -50%;
   pointer-events: none;
 }
 

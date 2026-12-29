@@ -180,7 +180,8 @@ function setupOrder(form: HTMLFormElement): void {
     hint.textContent = "";
     for (const panel of panels) {
       const index = STEPS.indexOf(panel.dataset["panel"] as Step);
-      panel.inert = index !== position;
+      /* Como atributo: los estilos lo usan aunque el navegador todavía no conozca `inert`. */
+      panel.toggleAttribute("inert", index !== position);
       panel.toggleAttribute("data-passed", index < position);
     }
     for (const tab of tabs) {

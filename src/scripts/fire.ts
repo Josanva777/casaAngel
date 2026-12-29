@@ -1,3 +1,7 @@
+import { PACE } from "../domain/pace.ts";
+import { currentPace, onPaceChange, reportFrame } from "./pace.ts";
+import { onceVisible } from "./visibility.ts";
+
 /**
  * Fuego y chispas en WebGL. El sombreador deforma ruido fractal hacia arriba y lo pinta con la
  * temperatura: rojo oscuro, brasa, dorado y casi blanco.
@@ -116,8 +120,19 @@ function link(gl: WebGLRenderingContext): WebGLProgram | null {
   return gl.getProgramParameter(program, gl.LINK_STATUS) ? program : null;
 }
 
+/** Safari no tiene `requestIdleCallback`. */
+const whenIdle = () =>
+  new Promise<unknown>((resolve) => {
+    if ("requestIdleCallback" in window) requestIdleCallback(resolve, { timeout: 1200 });
+    else setTimeout(resolve, 200);
+  });
+
 /** Enciende el lienzo. Sin WebGL no hace nada: queda el resplandor de CSS que está detrás. */
-export function lightFire(canvas: HTMLCanvasElement): void {
+export async function lightFire(canvas: HTMLCanvasElement): Promise<void> {
+  /* Compilar el sombreador traba un celular lento: va cuando hace falta y con la página ya a la vista. */
+  await onceVisible(canvas, { rootMargin: "400px" });
+  await whenIdle();
+
   const gl = canvas.getContext("webgl", { antialias: false, powerPreference: "low-power" });
   const program = gl && link(gl);
   if (!gl || !program) return;
@@ -134,6 +149,7 @@ export function lightFire(canvas: HTMLCanvasElement): void {
   const still = matchMedia("(prefers-reduced-motion: reduce)");
   let seconds = STILL_SECONDS;
   let last = 0;
+  let previous = 0;
   let frame = 0;
   let visible = false;
 
@@ -145,7 +161,8 @@ export function lightFire(canvas: HTMLCanvasElement): void {
   const resize = () => {
     const { clientWidth, clientHeight } = canvas;
     if (!clientWidth || !clientHeight) return;
-    const scale = Math.min(1, MAX_WIDTH / clientWidth) * Number(canvas.dataset["detail"]);
+    const detail = Number(canvas.dataset["detail"]) * (currentPace() === PACE.FULL ? 1 : 0.5);
+    const scale = Math.min(1, MAX_WIDTH / clientWidth) * detail;
     canvas.width = Math.round(clientWidth * scale);
     canvas.height = Math.round(clientHeight * scale);
     gl.viewport(0, 0, canvas.width, canvas.height);
@@ -157,6 +174,8 @@ export function lightFire(canvas: HTMLCanvasElement): void {
 
   const loop = (now: number) => {
     frame = requestAnimationFrame(loop);
+    if (previous) reportFrame(now - previous);
+    previous = now;
     const elapsed = now - last;
     if (elapsed < FRAME_MS) return;
     /* Al volver de una pausa el fuego sigue donde estaba, sin saltos. */
@@ -167,7 +186,8 @@ export function lightFire(canvas: HTMLCanvasElement): void {
 
   const update = () => {
     cancelAnimationFrame(frame);
-    if (visible && !still.matches) frame = requestAnimationFrame(loop);
+    previous = 0;
+    if (visible && !still.matches && currentPace() !== PACE.CALM) frame = requestAnimationFrame(loop);
   };
 
   new ResizeObserver(resize).observe(canvas);
@@ -176,4 +196,8 @@ export function lightFire(canvas: HTMLCanvasElement): void {
     update();
   }).observe(canvas);
   still.addEventListener("change", update);
+  onPaceChange(() => {
+    resize();
+    update();
+  });
 }

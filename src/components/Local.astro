@@ -1,4 +1,5 @@
 ---
+import { Image } from "astro:assets";
 import photo from "../assets/fotos/philadelphia.webp";
 import { BUSINESS } from "../data/business.ts";
 import Directions from "./Directions.astro";
@@ -9,12 +10,13 @@ const { lat, lng } = BUSINESS.location;
 
 <section id="local">
   <div class="map" data-map data-lat={lat} data-lng={lng} role="region" aria-label="Mapa de Casa Ángel Burger">
-    <a class="pin" data-map-pin href={BUSINESS.maps} target="_blank" rel="noopener" draggable="false" hidden>
+    <a class="pin" data-map-pin href={BUSINESS.maps} target="_blank" rel="noopener" draggable="false">
       <span class="medal">
-        <img src={photo.src} width={photo.width} height={photo.height} alt="" loading="lazy" draggable="false" />
+        <Image src={photo} widths={[200, 360]} sizes="76px" alt="" draggable="false" />
       </span>
       <span class="name">{BUSINESS.name}</span>
     </a>
+    <button class="button ask" type="button" data-map-ask hidden>Ver el mapa</button>
   </div>
   <div class="wrap">
     <div class="card glass" data-map-card>
@@ -72,7 +74,7 @@ const { lat, lng } = BUSINESS.location;
     position: relative;
     display: flex;
     align-items: center;
-    min-height: min(100svh, 860px);
+    min-height: min(var(--screen), 860px);
     padding-block: clamp(48px, 6vw, 88px);
     pointer-events: none;
   }
@@ -125,7 +127,24 @@ const { lat, lng } = BUSINESS.location;
     cursor: pointer;
   }
 
-  .pin[hidden] {
+  /* Hasta que llega el mapa, y si no llega, el marcador espera sobre las brasas. */
+  .map > .pin {
+    position: absolute;
+    top: 50%;
+    left: 66%;
+    z-index: 1;
+    transform: translate(-50%, -62%);
+  }
+
+  .ask {
+    position: absolute;
+    top: calc(50% + 84px);
+    left: 66%;
+    z-index: 1;
+    transform: translateX(-50%);
+  }
+
+  .ask[hidden] {
     display: none;
   }
 
@@ -261,7 +280,17 @@ const { lat, lng } = BUSINESS.location;
       position: relative;
       inset: auto;
       /* Deja siempre media pantalla libre para seguir bajando sin mover el mapa. */
-      height: min(56svh, 460px);
+      height: min(calc(var(--screen) * 0.56), 460px);
+    }
+
+    .map > .pin {
+      top: 44%;
+      left: 50%;
+    }
+
+    .ask {
+      top: calc(44% + 66px);
+      left: 50%;
     }
 
     .map::after {
