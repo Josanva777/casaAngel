@@ -1,0 +1,129 @@
+---
+/* La llamada principal: metal caliente, con una hamburguesa que se arma y se desarma. */
+---
+
+<a class="ember" href="#pedido">
+  <svg viewBox="0 0 32 32" aria-hidden="true">
+    <path class="top" d="M4.5 13.500C4.5 8.5 9.5 5.5 16 5.500s11.5 3 11.5 8Z"></path>
+    <path class="filling" d="M4.5 17.200c2-1.7 3.8-1.7 5.8 0s3.8 1.7 5.7 0 3.8-1.7 5.7 0 3.8 1.7 5.8 0"></path>
+    <path class="base" d="M4.5 21h23v1.500a4 4 0 0 1-4 4h-15a4 4 0 0 1-4-4Z"></path>
+  </svg>
+  <span>Armar mi pedido</span>
+</a>
+
+<style>
+  .ember {
+    position: relative;
+    isolation: isolate;
+    display: inline-flex;
+    align-items: center;
+    gap: 13px;
+    min-height: 62px;
+    padding: 0 30px 0 24px;
+    border-radius: 31px;
+    background: var(--metal);
+    box-shadow:
+      inset 0 1px 0 rgb(255 250 235 / 0.75),
+      inset 0 -2px 6px rgb(120 58 12 / 0.55),
+      0 10px 44px rgb(255 98 24 / 0.5);
+    color: var(--black);
+    font-size: 1.125rem;
+    font-weight: 650;
+    text-decoration: none;
+    overflow: hidden;
+    transition:
+      box-shadow 0.35s,
+      transform 0.2s;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* La brasa: sube desde abajo, respira en reposo y se enciende al pasar o al tocar. */
+  .ember::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: radial-gradient(90% 150% at 50% 118%, #fff3cf, #ffb14a 28%, #ff7a26 56%, rgb(240 84 20 / 0.75) 86%);
+    opacity: 0.12;
+    transition: opacity 0.35s;
+  }
+
+  /* Un destello que recorre el metal. */
+  .ember::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(105deg, transparent 40%, rgb(255 252 240 / 0.75) 50%, transparent 60%);
+    transform: translateX(-100%);
+    pointer-events: none;
+  }
+
+  .ember:is(:hover, :focus-visible, :active) {
+    box-shadow:
+      inset 0 1px 0 rgb(255 250 235 / 0.75),
+      inset 0 -2px 6px rgb(120 30 0 / 0.5),
+      0 10px 70px rgb(255 98 24 / 0.95);
+  }
+
+  .ember:is(:hover, :focus-visible, :active)::before {
+    animation: none;
+    opacity: 1;
+  }
+
+  .ember:active {
+    transform: scale(0.97);
+  }
+
+  svg {
+    width: 32px;
+    height: 32px;
+    overflow: visible;
+    fill: currentColor;
+  }
+
+  .filling {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.4;
+    stroke-linecap: round;
+  }
+
+  path {
+    transition: transform 0.35s cubic-bezier(0.3, 1.6, 0.5, 1);
+  }
+
+  .ember:is(:hover, :focus-visible) .top {
+    transform: translateY(-4px);
+  }
+
+  .ember:is(:hover, :focus-visible) .base {
+    transform: translateY(4px);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .ember::before {
+      animation: breathe 2.8s ease-in-out infinite alternate;
+    }
+
+    .ember::after {
+      animation: glint 5.5s ease-in-out infinite;
+    }
+  }
+
+  @keyframes breathe {
+    to {
+      opacity: 0.55;
+    }
+  }
+
+  @keyframes glint {
+    0%,
+    62% {
+      transform: translateX(-100%);
+    }
+    88%,
+    100% {
+      transform: translateX(100%);
+    }
+  }
+</style>

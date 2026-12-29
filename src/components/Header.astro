@@ -2,36 +2,78 @@
 import Logo from "./Logo.astro";
 ---
 
-<header>
-  <div class="wrap">
+<header data-header>
+  <div class="bar glass">
     <a class="brand" href="#inicio">
       <Logo />
-      <span>Casa Ángel <span class="burger">Burger</span></span>
+      <span class="name">Casa Ángel <span class="burger">Burger</span></span>
     </a>
     <nav aria-label="Secciones">
       <a href="#menu">Menú</a>
       <a href="#local">El local</a>
     </nav>
-    <a class="button" href="#pedido">
-      Tu pedido<span class="count" data-order-count hidden></span>
+    <a class="cart" href="#pedido" data-cart>
+      <svg viewBox="0 0 32 32" aria-hidden="true">
+        <path d="M7 11h18l1.5 17h-21L7 11Zm4.5 3.5V9a4.5 4.5 0 0 1 9 0v5.5"></path>
+      </svg>
+      <span class="label">Tu pedido</span>
+      <span class="sum">
+        <span class="count" data-cart-count>0</span>
+        <span data-cart-total></span>
+      </span>
     </a>
   </div>
 </header>
 
+<script>
+  import { followScroll } from "../scripts/header.ts";
+
+  document.querySelectorAll<HTMLElement>("[data-header]").forEach(followScroll);
+</script>
+
 <style>
+  /* Flota sobre la página: el margen negativo deja que la portada empiece por debajo. */
   header {
     position: sticky;
     top: 0;
     z-index: 10;
-    border-bottom: 1px solid var(--line);
-    background: var(--black);
+    height: var(--header);
+    margin-bottom: calc(var(--header) * -1);
+    padding: 12px max(12px, calc(var(--gutter) - 20px)) 0;
+    pointer-events: none;
   }
 
-  .wrap {
+  /* Apaga lo que pasa por los costados de la cápsula. */
+  header::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 -20px;
+    background: linear-gradient(rgb(8 5 4 / 0.9) 20%, transparent);
+  }
+
+  .bar {
+    position: relative;
     display: flex;
     align-items: center;
-    gap: clamp(14px, 3vw, 36px);
-    height: var(--header);
+    gap: clamp(12px, 3vw, 34px);
+    max-width: calc(var(--content) + 40px);
+    height: 62px;
+    margin-inline: auto;
+    padding: 0 9px 0 20px;
+    border-radius: 31px;
+    background: linear-gradient(100deg, rgb(74 45 24 / 0.62), rgb(20 11 6 / 0.74) 38%, rgb(52 24 10 / 0.7));
+    box-shadow:
+      inset 0 1px 0 rgb(255 240 214 / 0.3),
+      0 14px 40px rgb(0 0 0 / 0.5);
+    pointer-events: auto;
+    transition:
+      max-width 0.5s cubic-bezier(0.2, 0.8, 0.2, 1),
+      height 0.35s;
+  }
+
+  header[data-compact] .bar {
+    max-width: 720px;
+    height: 54px;
   }
 
   .brand {
@@ -41,56 +83,191 @@ import Logo from "./Logo.astro";
     margin-right: auto;
     font: 400 1.4rem/1 var(--display);
     text-decoration: none;
+    white-space: nowrap;
   }
 
   .brand :global(svg) {
-    height: 46px;
+    height: 42px;
     color: var(--gold);
+    transition: height 0.35s;
+  }
+
+  header[data-compact] .brand :global(svg) {
+    height: 36px;
   }
 
   nav {
     display: flex;
-    gap: clamp(14px, 3vw, 32px);
+    gap: clamp(16px, 3vw, 34px);
   }
 
   nav a {
+    position: relative;
     padding-block: 12px;
-    font-weight: 500;
+    font-weight: 550;
     text-decoration: none;
-    transition: color 0.2s;
-  }
-
-  nav a:hover {
-    color: var(--gold);
-  }
-
-  .button {
-    min-height: 44px;
-    padding-block: 0;
     white-space: nowrap;
+    transition: color 0.25s;
+  }
+
+  nav a:hover,
+  nav a[aria-current] {
+    color: #f6d69a;
+  }
+
+  /* La aureola del ángel se posa sobre la sección que se está viendo. */
+  nav a::before {
+    content: "";
+    position: absolute;
+    top: 5px;
+    left: 50%;
+    width: 28px;
+    height: 8px;
+    margin-left: -14px;
+    border: 2px solid #f6d69a;
+    border-radius: 50%;
+    box-shadow:
+      0 0 12px var(--ember),
+      inset 0 0 6px rgb(255 106 31 / 0.7);
+    opacity: 0;
+    transform: translateY(-9px) scale(0.5);
+    transition:
+      opacity 0.3s,
+      transform 0.45s cubic-bezier(0.3, 1.6, 0.5, 1);
+  }
+
+  nav a[aria-current]::before {
+    opacity: 1;
+    transform: none;
+  }
+
+  /* --- tu pedido: discreto vacío, encendido cuando hay algo --- */
+  .cart {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    height: 44px;
+    padding-inline: 14px 18px;
+    border: 1px solid rgb(221 167 92 / 0.45);
+    border-radius: 22px;
+    background: rgb(8 5 4 / 0.4);
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+    transition:
+      border-color 0.3s,
+      box-shadow 0.4s,
+      color 0.3s;
+  }
+
+  header[data-compact] .cart {
+    height: 40px;
+  }
+
+  .cart:hover {
+    border-color: var(--gold);
+    box-shadow: 0 0 24px rgb(255 106 31 / 0.4);
+  }
+
+  .cart svg {
+    width: 22px;
+    height: 22px;
+    fill: none;
+    stroke: var(--gold);
+    stroke-width: 2.2;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+  }
+
+  .sum {
+    display: none;
+    align-items: center;
+    gap: 9px;
+    font-variant-numeric: tabular-nums;
   }
 
   .count {
     display: grid;
     place-items: center;
-    min-width: 26px;
-    height: 26px;
+    min-width: 25px;
+    height: 25px;
     padding-inline: 6px;
     border-radius: 13px;
     background: var(--black);
-    color: var(--gold);
+    color: #f6d69a;
     font-size: 0.9rem;
-    font-variant-numeric: tabular-nums;
   }
 
-  .count[hidden] {
-    display: none;
+  .cart[data-filled] {
+    border-color: transparent;
+    background: var(--metal);
+    box-shadow:
+      inset 0 1px 0 rgb(255 250 235 / 0.7),
+      0 4px 26px rgb(255 106 31 / 0.55);
+    color: var(--black);
   }
 
+  .cart[data-filled] svg {
+    stroke: var(--black);
+  }
+
+  .cart[data-filled] .sum {
+    display: flex;
+  }
+
+  /* En el celular el nombre abre la página y, al bajar, deja su lugar a las secciones. */
   @media (max-width: 640px) {
-    nav,
-    .burger {
+    .bar {
+      padding-left: 14px;
+    }
+
+    .burger,
+    header:not([data-compact]) nav,
+    header[data-compact] .name {
       display: none;
+    }
+
+    .brand {
+      gap: 9px;
+      font-size: 1.3rem;
+    }
+
+    .cart[data-filled] .label {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+  }
+
+  @media (max-width: 350px) {
+    nav {
+      gap: 12px;
+      font-size: 0.9375rem;
+    }
+
+    .cart {
+      padding-inline: 11px 13px;
+      font-size: 0.9375rem;
+    }
+
+    header[data-compact] .cart svg {
+      display: none;
+    }
+  }
+
+  @media (max-width: 640px) and (prefers-reduced-motion: no-preference) {
+    header[data-compact] nav,
+    header:not([data-compact]) .name {
+      animation: settle 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    @keyframes settle {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
     }
   }
 </style>

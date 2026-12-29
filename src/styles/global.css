@@ -10,13 +10,14 @@
   --ember: #ff6a1f;
   --paper: #f7ecdb;
   --ash: #c9b8a3;
+  --metal: linear-gradient(#f8dca4, #e3b068 42%, #c98a43 78%, #dda75c);
 
   --display: "Sansita", "Trebuchet MS", sans-serif;
   --text: "Instrument Sans Variable", system-ui, sans-serif;
 
   --gutter: max(5vw, 20px);
   --content: 1240px;
-  --header: 68px;
+  --header: 84px;
 }
 
 *,
@@ -103,20 +104,23 @@ textarea {
   min-height: 52px;
   padding: 0.6em 1.4em;
   border: 0;
-  border-radius: 3px;
-  background: var(--gold);
+  border-radius: 26px;
+  background: var(--metal);
+  box-shadow: inset 0 1px 0 rgb(255 250 235 / 0.6);
   color: var(--black);
   font-weight: 600;
   text-decoration: none;
   cursor: pointer;
   transition:
-    background 0.25s,
+    filter 0.25s,
     box-shadow 0.25s;
 }
 
 .button:hover {
-  background: #f0c17c;
-  box-shadow: 0 6px 34px rgb(255 106 31 / 0.42);
+  box-shadow:
+    inset 0 1px 0 rgb(255 250 235 / 0.6),
+    0 6px 38px rgb(255 106 31 / 0.6);
+  filter: brightness(1.08);
 }
 
 .link {
@@ -166,4 +170,22 @@ textarea {
     inset 0 0 42px rgb(255 186 104 / 0.05),
     0 34px 90px rgb(0 0 0 / 0.55);
   backdrop-filter: blur(22px) saturate(165%);
+}
+
+/* La hamburguesa que vuela hasta "Tu pedido": la crea y la quita src/scripts/flight.ts. */
+.flight {
+  /* Va completa, aunque en la carta ya esté abierta en ingredientes. */
+  --shut: 1;
+
+  position: fixed;
+  z-index: 20;
+  translate: -50% -50%;
+  pointer-events: none;
+}
+
+.flight > div::before {
+  content: "";
+  position: absolute;
+  inset: -6%;
+  background: radial-gradient(closest-side, rgb(255 106 31 / 0.5), transparent);
 }

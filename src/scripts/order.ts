@@ -16,6 +16,7 @@ import {
   type OrderProduct,
   type Step,
 } from "../domain/order.ts";
+import { fly } from "./flight.ts";
 
 const STORAGE_KEY = "casa-angel:pedido";
 
@@ -86,7 +87,7 @@ function setupOrder(form: HTMLFormElement): void {
   const badges = findAll<HTMLElement>("[data-burger-count]");
   const methods = findAll<HTMLInputElement>("[name=method]");
   const addButtons = [...document.querySelectorAll<HTMLButtonElement>("[data-add]")];
-  const counter = document.querySelector<HTMLElement>("[data-order-count]");
+  const cart = document.querySelector<HTMLElement>("[data-cart]");
   const fields = {
     name: find<HTMLInputElement>("[name=name]"),
     address: find<HTMLInputElement>("[name=address]"),
@@ -135,15 +136,17 @@ function setupOrder(form: HTMLFormElement): void {
       button.disabled = quantity === MAX_PER_ITEM;
     }
 
-    if (counter) {
-      const count = countItems(order);
-      counter.hidden = count === 0;
-      counter.textContent = String(count);
-    }
-
     for (const tab of tabs) {
       tab.toggleAttribute("data-done", isStepComplete(order, tab.dataset["go"] as Step));
     }
+  };
+
+  const renderCart = () => {
+    if (!cart) return;
+    const count = countItems(order);
+    cart.toggleAttribute("data-filled", count > 0);
+    cart.querySelector("[data-cart-count]")!.textContent = String(count);
+    cart.querySelector("[data-cart-total]")!.textContent = formatPrice(totalOf(order, products));
   };
 
   const update = (nextOrder: Order) => {
@@ -151,6 +154,19 @@ function setupOrder(form: HTMLFormElement): void {
     hint.textContent = "";
     storage.write(order);
     render();
+  };
+
+  const burgerOf = (productId: string) =>
+    rows.find((row) => row.dataset["product"] === productId)?.closest<HTMLElement>("[data-variants]")?.dataset["variants"];
+
+  /** El encabezado cambia cuando la hamburguesa aterriza; el pedido ya quedó guardado antes. */
+  const add = async (productId: string, button: Element) => {
+    update(changeQuantity(order, productId, 1));
+    const burger =
+      button.closest("article")?.querySelector<HTMLElement>("[data-art]") ??
+      find<HTMLElement>(`[name=burger][value="${burgerOf(productId)}"] + * img`);
+    if (cart) await fly(burger, button, cart);
+    renderCart();
   };
 
   const pickBurger = (burgerId: string) => {
@@ -231,7 +247,11 @@ function setupOrder(form: HTMLFormElement): void {
     const button = (event.target as Element).closest<HTMLButtonElement>("button");
     if (!button) return;
     const productId = button.closest<HTMLElement>("[data-product]")?.dataset["product"];
-    if (productId) update(changeQuantity(order, productId, Number(button.dataset["step"])));
+    if (productId && button.dataset["step"] === "1") void add(productId, button);
+    else if (productId) {
+      update(changeQuantity(order, productId, -1));
+      renderCart();
+    }
     else if (button === next) advance();
     else if (button === back) goTo(STEPS[STEPS.indexOf(step) - 1] ?? step);
     else if (button.dataset["go"]) goTo(button.dataset["go"] as Step);
@@ -270,14 +290,15 @@ function setupOrder(form: HTMLFormElement): void {
     button.addEventListener("click", () => {
       const id = button.dataset["add"];
       if (!id) return;
-      update(changeQuantity(order, id, 1));
-      const group = rows.find((row) => row.dataset["product"] === id)?.closest<HTMLElement>("[data-variants]");
-      if (group?.dataset["variants"]) pickBurger(group.dataset["variants"]);
+      const burger = burgerOf(id);
+      if (burger) pickBurger(burger);
+      void add(id, button);
     });
   }
 
   showStep(step);
   render();
+  renderCart();
 }
 
 const form = document.querySelector<HTMLFormElement>("#order-form");

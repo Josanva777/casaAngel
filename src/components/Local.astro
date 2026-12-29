@@ -249,6 +249,13 @@ const { lat, lng } = BUSINESS.location;
     font: 400 1.35rem/1.25 var(--display);
   }
 
+  /* A pantalla completa, el mapa pasa por debajo del encabezado. */
+  @media (min-width: 861px) {
+    section {
+      scroll-margin-top: calc(var(--header) * -1);
+    }
+  }
+
   @media (max-width: 860px) {
     .map {
       position: relative;

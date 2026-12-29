@@ -39,7 +39,7 @@ const unlabeled = labels.length === 0;
             </ul>
           )
         }
-        <div class="art"><slot name="art" /></div>
+        <div class="art" data-art><slot name="art" /></div>
       </div>
     </div>
   </div>
@@ -103,6 +103,11 @@ const unlabeled = labels.length === 0;
   /* La abre src/scripts/scene.ts: --opening va de 0, completa, a 1, por ingredientes. */
   .scene {
     --shut: calc(1 - var(--opening, 1));
+  }
+
+  /* Agrandada, su parte transparente llega hasta los precios: no tiene que atajar los toques. */
+  .art {
+    pointer-events: none;
   }
 
   .layered .stage {
