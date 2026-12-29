@@ -1,0 +1,92 @@
+---
+interface Props {
+  /** Nombre completo del producto, para quien usa lector de pantalla. */
+  name: string;
+}
+
+const { name } = Astro.props;
+---
+
+<div class="stepper">
+  <button type="button" data-step="-1" aria-label={`Quitar ${name}`} disabled>
+    <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12"></path></svg>
+  </button>
+  <output aria-label={`Cantidad de ${name}`}>0</output>
+  <button type="button" data-step="1" aria-label={`Agregar ${name}`}>
+    <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12M10 4v12"></path></svg>
+  </button>
+</div>
+
+<style>
+  .stepper {
+    display: grid;
+    grid-template-columns: 44px minmax(30px, 1fr) 44px;
+    align-items: center;
+    padding: 3px;
+    border-radius: 26px;
+    background: rgb(255 226 178 / 0.09);
+  }
+
+  button {
+    display: grid;
+    place-items: center;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: var(--gold);
+    cursor: pointer;
+    transition:
+      background 0.2s,
+      color 0.2s,
+      transform 0.15s;
+  }
+
+  [data-step="1"] {
+    background: var(--gold);
+    color: var(--black);
+  }
+
+  /* En pantallas táctiles el resalte quedaría pegado después de tocar. */
+  @media (hover: hover) {
+    button:not(:disabled):hover {
+      background: #f0c17c;
+      color: var(--black);
+    }
+  }
+
+  button:not(:disabled):active {
+    transform: scale(0.9);
+  }
+
+  button:disabled {
+    background: none;
+    color: rgb(255 226 178 / 0.3);
+    cursor: default;
+  }
+
+  svg {
+    width: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.2;
+    stroke-linecap: round;
+  }
+
+  output {
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+  }
+
+  @media (max-width: 350px) {
+    .stepper {
+      grid-template-columns: 40px minmax(24px, 1fr) 40px;
+    }
+
+    button {
+      height: 40px;
+    }
+  }
+</style>

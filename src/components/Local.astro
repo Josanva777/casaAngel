@@ -2,6 +2,7 @@
 import { Image } from "astro:assets";
 import photo from "../assets/fotos/philadelphia.webp";
 import { BUSINESS } from "../data/business.ts";
+import { formatShift } from "../domain/hours.ts";
 import Directions from "./Directions.astro";
 import Storefront from "./Storefront.astro";
 
@@ -25,7 +26,7 @@ const { lat, lng } = BUSINESS.location;
         <h2>Te esperamos en Girardota</h2>
         <address>
           {BUSINESS.address}
-          <span>{BUSINESS.hours}</span>
+          {BUSINESS.schedule.map((shift) => <span>{formatShift(shift)}</span>)}
         </address>
         <div class="actions">
           <Directions />

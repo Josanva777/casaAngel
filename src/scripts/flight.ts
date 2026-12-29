@@ -1,7 +1,7 @@
 const FLIGHT_MS = 880;
 /** Ancho con el que entra en el botón del encabezado. */
 const LANDING_WIDTH = 28;
-/** Escala con la que asoma del botón cuando la hamburguesa no está a la vista. */
+/** Escala con la que asoma del botón cuando el producto no está a la vista. */
 const SPROUT = 0.12;
 
 const middle = ({ left, top, width, height }: DOMRect) => ({ x: left + width / 2, y: top + height / 2 });
@@ -12,17 +12,17 @@ const isOnScreen = (element: Element) => {
 };
 
 /**
- * Lleva una copia de la hamburguesa hasta el destino y termina cuando aterriza.
+ * Lleva una copia del producto hasta el destino y termina cuando aterriza.
  * Despega de donde se la ve; si quedó fuera de la pantalla, sale del botón que se tocó.
  */
-export async function fly(burger: HTMLElement, button: Element, target: Element): Promise<void> {
+export async function fly(product: HTMLElement, button: Element, target: Element): Promise<void> {
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
-  const visible = isOnScreen(burger);
-  const start = (visible ? burger : button).getBoundingClientRect();
+  const visible = isOnScreen(product);
+  const start = (visible ? product : button).getBoundingClientRect();
   const from = middle(start);
   const to = middle(target.getBoundingClientRect());
-  const width = burger.offsetWidth;
+  const width = product.offsetWidth;
   if (width === 0) return;
   const scale = visible ? start.width / width : SPROUT;
   const cruise = visible ? scale * 0.86 : Math.min(1, 170 / width);
@@ -30,9 +30,9 @@ export async function fly(burger: HTMLElement, button: Element, target: Element)
   const flight = document.createElement("div");
   flight.className = "flight";
   flight.setAttribute("aria-hidden", "true");
-  flight.style.cssText = `left:${from.x - width / 2}px;top:${from.y - burger.offsetHeight / 2}px;width:${width}px`;
+  flight.style.cssText = `left:${from.x - width / 2}px;top:${from.y - product.offsetHeight / 2}px;width:${width}px`;
   const body = document.createElement("div");
-  body.append(burger.cloneNode(true));
+  body.append(product.cloneNode(true));
   flight.append(body);
   document.body.append(flight);
 

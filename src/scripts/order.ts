@@ -1,15 +1,19 @@
 import {
+  asDelivery,
   changeQuantity,
   countItems,
   DELIVERY,
   formatPrice,
+  includesKind,
   isStepComplete,
+  KIND,
   MAX_PER_ITEM,
   orderMessage,
   parseOrder,
   pendingStep,
   STEP,
   STEPS,
+  subtotalOf,
   totalOf,
   whatsappUrl,
   type Order,
@@ -69,6 +73,7 @@ function setupOrder(form: HTMLFormElement): void {
 
   const products = JSON.parse(form.dataset["products"] ?? "[]") as OrderProduct[];
   const phone = form.dataset["phone"] ?? "";
+  const urbanFee = Number(form.dataset["urbanFee"]);
   const message = find<HTMLElement>("[data-message]");
   const emptyMessage = message.textContent;
   const send = find<HTMLAnchorElement>("[data-send]");
@@ -97,11 +102,13 @@ function setupOrder(form: HTMLFormElement): void {
 
   let order = parseOrder(storage.read(), products);
   let step: Step = STEP.BURGERS;
+  /** Hasta dónde llegó: un paso opcional se marca como hecho recién cuando se lo pasa. */
+  let furthest = 0;
 
   const quantityOf = (productId = "") => order.quantities[productId] ?? 0;
 
   const render = () => {
-    const text = orderMessage(order, products);
+    const text = orderMessage(order, products, urbanFee);
     message.replaceChildren(...(text ? previewNodes(text) : [emptyMessage]));
     message.toggleAttribute("data-written", text !== "");
     send.href = whatsappUrl(phone, text);
@@ -111,8 +118,9 @@ function setupOrder(form: HTMLFormElement): void {
     fields.address.required = !pickup;
     otherPayment.hidden = !other.checked;
     fields.payment.required = other.checked;
-    total.textContent = formatPrice(totalOf(order, products));
-    totalLabel.textContent = pickup ? "Total" : "Total sin domicilio";
+    const { label, amount } = totalOf(order, products, urbanFee);
+    total.textContent = formatPrice(amount);
+    totalLabel.textContent = label;
 
     for (const row of rows) {
       const quantity = quantityOf(row.dataset["product"]);
@@ -136,8 +144,20 @@ function setupOrder(form: HTMLFormElement): void {
       button.disabled = quantity === MAX_PER_ITEM;
     }
 
+    renderTabs();
+  };
+
+  const isStepDone = (target: Step) =>
+    target === STEP.DRINKS
+      ? furthest > STEPS.indexOf(target) || includesKind(order, products, KIND.DRINK)
+      : isStepComplete(order, target, products);
+
+  const renderTabs = () => {
     for (const tab of tabs) {
-      tab.toggleAttribute("data-done", isStepComplete(order, tab.dataset["go"] as Step));
+      const target = tab.dataset["go"] as Step;
+      tab.toggleAttribute("data-done", isStepDone(target));
+      if (target === step) tab.setAttribute("aria-current", "step");
+      else tab.removeAttribute("aria-current");
     }
   };
 
@@ -146,7 +166,7 @@ function setupOrder(form: HTMLFormElement): void {
     const count = countItems(order);
     cart.toggleAttribute("data-filled", count > 0);
     cart.querySelector("[data-cart-count]")!.textContent = String(count);
-    cart.querySelector("[data-cart-total]")!.textContent = formatPrice(totalOf(order, products));
+    cart.querySelector("[data-cart-total]")!.textContent = formatPrice(subtotalOf(order, products));
   };
 
   const update = (nextOrder: Order) => {
@@ -159,13 +179,13 @@ function setupOrder(form: HTMLFormElement): void {
   const burgerOf = (productId: string) =>
     rows.find((row) => row.dataset["product"] === productId)?.closest<HTMLElement>("[data-variants]")?.dataset["variants"];
 
-  /** El encabezado cambia cuando la hamburguesa aterriza; el pedido ya quedó guardado antes. */
+  /** El encabezado cambia cuando el producto aterriza; el pedido ya quedó guardado antes. */
   const add = async (productId: string, button: Element) => {
     update(changeQuantity(order, productId, 1));
-    const burger =
-      button.closest("article")?.querySelector<HTMLElement>("[data-art]") ??
+    const art =
+      button.closest("[data-product], article")?.querySelector<HTMLElement>("[data-art]") ??
       find<HTMLElement>(`[name=burger][value="${burgerOf(productId)}"] + * img`);
-    if (cart) await fly(burger, button, cart);
+    if (cart) await fly(art, button, cart);
     renderCart();
   };
 
@@ -177,6 +197,7 @@ function setupOrder(form: HTMLFormElement): void {
   const showStep = (target: Step) => {
     step = target;
     const position = STEPS.indexOf(step);
+    furthest = Math.max(furthest, position);
     hint.textContent = "";
     for (const panel of panels) {
       const index = STEPS.indexOf(panel.dataset["panel"] as Step);
@@ -184,10 +205,7 @@ function setupOrder(form: HTMLFormElement): void {
       panel.toggleAttribute("inert", index !== position);
       panel.toggleAttribute("data-passed", index < position);
     }
-    for (const tab of tabs) {
-      if (tab.dataset["go"] === step) tab.setAttribute("aria-current", "step");
-      else tab.removeAttribute("aria-current");
-    }
+    renderTabs();
     const last = position === STEPS.length - 1;
     back.hidden = position === 0;
     next.hidden = last;
@@ -216,7 +234,7 @@ function setupOrder(form: HTMLFormElement): void {
   };
 
   const advance = () => {
-    if (!isStepComplete(order, step)) explainMissing();
+    if (!isStepComplete(order, step, products)) explainMissing();
     else goTo(STEPS[STEPS.indexOf(step) + 1] ?? step);
   };
 
@@ -225,7 +243,7 @@ function setupOrder(form: HTMLFormElement): void {
     const method = methods.find(({ checked }) => checked);
     update({
       ...order,
-      delivery: data.get("delivery") === DELIVERY.PICKUP ? DELIVERY.PICKUP : DELIVERY.DELIVERY,
+      delivery: asDelivery(data.get("delivery")),
       name: fields.name.value,
       address: fields.address.value,
       payment: method && method !== other ? method.value : fields.payment.value,
@@ -280,7 +298,7 @@ function setupOrder(form: HTMLFormElement): void {
   form.addEventListener("submit", (event) => event.preventDefault());
 
   send.addEventListener("click", (event) => {
-    const pending = pendingStep(order);
+    const pending = pendingStep(order, products);
     if (!pending) return;
     event.preventDefault();
     if (pending !== step) goTo(pending);

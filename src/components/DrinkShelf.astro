@@ -1,0 +1,136 @@
+---
+import { DRINKS, drinkProduct } from "../data/drinks.ts";
+import { formatPrice } from "../domain/order.ts";
+import BottleArt from "./BottleArt.astro";
+import Stepper from "./Stepper.astro";
+---
+
+<div class="shelf">
+  {
+    DRINKS.map((drink) => (
+      <div class="drink" data-product={drink.id}>
+        <span class="art" data-art>
+          <BottleArt bottle={drink.bottle} />
+        </span>
+        <p>
+          {drink.name.replace("-", "\u2011")}
+          {drink.size && <small>{drink.size.replace(" ", "\u00a0")}</small>}
+          <strong>{formatPrice(drink.price)}</strong>
+        </p>
+        <div class="amount">
+          <Stepper name={drinkProduct(drink).name} />
+        </div>
+      </div>
+    ))
+  }
+</div>
+
+<style>
+  .shelf {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(146px, 1fr));
+    gap: 12px;
+  }
+
+  .drink {
+    display: grid;
+    grid-template-columns: 38px minmax(0, 1fr);
+    grid-template-rows: 1fr auto;
+    align-items: end;
+    gap: 12px 10px;
+    padding: 14px 9px 9px;
+    border: 1px solid rgb(255 226 178 / 0.12);
+    border-radius: 18px;
+    background: linear-gradient(rgb(255 226 178 / 0.09), rgb(10 6 3 / 0.38) 62%);
+    transition:
+      border-color 0.25s,
+      background 0.25s;
+  }
+
+  .drink[data-chosen] {
+    border-color: rgb(221 167 92 / 0.75);
+    background: linear-gradient(rgb(255 176 92 / 0.26), rgb(255 106 31 / 0.1));
+  }
+
+  .art {
+    display: block;
+    width: 38px;
+  }
+
+  p {
+    align-self: center;
+    font-size: 1.0625rem;
+    font-weight: 600;
+    line-height: 1.2;
+  }
+
+  small,
+  strong {
+    display: block;
+  }
+
+  small {
+    margin-top: 2px;
+    color: var(--ash);
+    font-size: 0.9375rem;
+    font-weight: 400;
+  }
+
+  strong {
+    margin-top: 6px;
+    color: var(--gold);
+    font: 400 1.35rem/1 var(--display);
+  }
+
+  .amount {
+    grid-column: 1 / -1;
+  }
+
+  @media (max-width: 640px) {
+    .shelf {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .drink {
+      padding: 12px 8px 8px;
+    }
+
+    /* La que queda sola en su fila la ocupa entera. */
+    .drink:last-child:nth-child(odd) {
+      grid-column: 1 / -1;
+    }
+  }
+
+  /* Dos columnas ya no caben: una lista, con la cantidad al costado. */
+  @media (max-width: 350px) {
+    .shelf {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .drink {
+      grid-template-columns: 28px minmax(0, 1fr) auto;
+      grid-template-rows: auto;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .art {
+      width: 28px;
+    }
+
+    .amount {
+      grid-column: auto;
+    }
+  }
+
+  @media (max-width: 310px) {
+    .drink {
+      grid-template-columns: 28px minmax(0, 1fr);
+    }
+
+    .amount {
+      grid-column: 1 / -1;
+    }
+  }
+</style>

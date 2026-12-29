@@ -263,8 +263,26 @@ import Logo from "./Logo.astro";
       font-size: 1.15rem;
     }
 
+    .bar {
+      gap: 8px;
+      padding-left: 10px;
+    }
+
+    nav {
+      gap: 9px;
+    }
+
     .cart svg {
       display: none;
+    }
+
+    .cart[data-filled],
+    .cart[data-filled] .sum {
+      gap: 5px;
+    }
+
+    .cart[data-filled] {
+      padding-inline: 8px 10px;
     }
   }
 

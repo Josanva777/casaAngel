@@ -10,7 +10,7 @@ Landing de una hamburguesería de Girardota, Antioquia. Astro y TypeScript estri
 - **El fuego es WebGL, sin librerías.** `src/scripts/fire.ts` deforma ruido fractal en un shader. Se pausa fuera de pantalla, queda quieto con movimiento reducido y, sin WebGL, deja un resplandor de CSS.
 - **Se adapta al equipo.** `src/scripts/pace.ts` mide los cuadros reales: si el celular no da abasto, primero baja la resolución del fuego y después lo deja quieto, sin vidrios ni adornos en movimiento. Las animaciones de lo que no se ve quedan en pausa.
 - **Funciona en navegadores viejos.** Los estilos se compilan para Safari 15 y Chrome 95 (`cssTarget` en `astro.config.ts`), y lo que esos navegadores no conocen tiene alternativa.
-- **El pedido es el único estado.** Son tres pasos (hamburguesa, entrega y pago) que arman el mensaje de WhatsApp a la vista y se recuerdan en el navegador.
+- **El pedido es el único estado.** Son cuatro pasos (hamburguesa, bebida, entrega y pago) que arman el mensaje de WhatsApp a la vista y se recuerdan en el navegador.
 - **El mapa es real y tiene los colores de la marca.** MapLibre con datos de OpenStreetMap servidos por OpenFreeMap, sin clave. El estilo está en `src/data/map-style.ts`; la librería se descarga recién al acercarse a la sección, y con ahorro de datos o una red 2G, solo si la piden. Se arrastra con el mouse o con un dedo, y "Cómo llegar" abre la ruta en Waze o en Google Maps.
 
 ## Estructura
@@ -35,6 +35,12 @@ npm run check
 ## Precios
 
 Están en `src/data/menu.ts`, por versión: sencilla, doble y combo. Si una hamburguesa no tiene una versión, se omite y no aparece en el sitio. Ahí también está lo que incluye el combo. `src/data/menu.test.ts` los compara con la carta.
+
+Las bebidas están en `src/data/drinks.ts`: precio, tamaño y los colores con los que se dibuja cada botella.
+
+## Horario y domicilio
+
+Están en `src/data/business.ts`. De `schedule` salen el horario del local, el aviso de "Abierto ahora" y lo que lee Google; el aviso usa siempre la hora de Colombia. `urbanDeliveryFee` se suma al pedido en la zona urbana; para las veredas, el mensaje dice que el costo lo define el domiciliario.
 
 ## Fotos
 

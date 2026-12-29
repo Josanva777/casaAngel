@@ -1,0 +1,52 @@
+/** Un horario que comparten varios días. Cierra siempre antes de la medianoche. */
+export interface Shift {
+  label: string;
+  /** Como en `Date`: 0 es domingo. */
+  days: readonly number[];
+  opens: number;
+  closes: number;
+}
+
+export interface OpeningStatus {
+  isOpen: boolean;
+  text: string;
+}
+
+const HOUR = 3_600_000;
+/** Colombia no cambia la hora: siempre va cinco horas detrás de UTC. */
+const COLOMBIA = -5 * HOUR;
+const DAY_NAMES = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
+
+/** Con espacios que no se cortan, para que "p. m." no quede solo en otra línea. */
+export const formatHour = (hour: number): string =>
+  `${hour % 12 || 12}\u00a0${hour < 12 ? "a" : "p"}.\u00a0m.`;
+
+export const formatShift = ({ label, opens, closes }: Shift): string =>
+  `${label}, de ${hourInRange(opens, closes)} a ${formatHour(closes)}`;
+
+/** "de 5 a 10 p. m." alcanza cuando las dos horas son de la misma mitad del día. */
+const hourInRange = (opens: number, closes: number): string =>
+  opens < 12 === closes < 12 ? String(opens % 12 || 12) : formatHour(opens);
+
+/** Usa la hora del local, no la del celular: quien mira la página puede estar en otro país. */
+export function openingStatus(now: Date, schedule: readonly Shift[]): OpeningStatus {
+  const local = new Date(now.getTime() + COLOMBIA);
+  const today = local.getUTCDay();
+  const hour = local.getUTCHours() + local.getUTCMinutes() / 60;
+  const shiftOn = (day: number) => schedule.find(({ days }) => days.includes(day % 7));
+
+  const current = shiftOn(today);
+  if (current && hour >= current.opens && hour < current.closes) {
+    return { isOpen: true, text: `Abierto ahora, hasta las ${formatHour(current.closes)}` };
+  }
+  if (current && hour < current.opens) {
+    return { isOpen: false, text: `Abrimos hoy a las ${formatHour(current.opens)}` };
+  }
+  for (let ahead = 1; ahead <= 7; ahead++) {
+    const next = shiftOn(today + ahead);
+    if (!next) continue;
+    const day = ahead === 1 ? "mañana" : `el ${DAY_NAMES[(today + ahead) % 7]}`;
+    return { isOpen: false, text: `Abrimos ${day} a las ${formatHour(next.opens)}` };
+  }
+  return { isOpen: false, text: "Cerrado" };
+}

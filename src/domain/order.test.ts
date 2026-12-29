@@ -7,19 +7,25 @@ import {
   EMPTY_ORDER,
   formatPrice,
   isStepComplete,
+  KIND,
   MAX_PER_ITEM,
   orderMessage,
   parseOrder,
   pendingStep,
   STEP,
+  subtotalOf,
   totalOf,
   whatsappUrl,
+  type Delivery,
 } from "./order.ts";
 
 const products = [
-  { id: "clasica", name: "Clásica", price: 18000 },
-  { id: "mixta", name: "Mixta", price: 20000 },
+  { id: "clasica", kind: KIND.BURGER, name: "Clásica", price: 18000 },
+  { id: "mixta", kind: KIND.BURGER, name: "Mixta", price: 20000 },
+  { id: "agua", kind: KIND.DRINK, name: "Agua natural", price: 4000 },
 ];
+
+const URBAN_FEE = 5000;
 
 describe("changeQuantity", () => {
   it("suma sin mutar el pedido original", () => {
@@ -38,10 +44,22 @@ describe("changeQuantity", () => {
   });
 });
 
-describe("totalOf", () => {
+describe("totales", () => {
+  const order = changeQuantity(changeQuantity(EMPTY_ORDER, "clasica", 2), "mixta", 1);
+
   it("multiplica cada precio por su cantidad", () => {
-    const order = changeQuantity(changeQuantity(EMPTY_ORDER, "clasica", 2), "mixta", 1);
-    assert.equal(totalOf(order, products), 56000);
+    assert.equal(subtotalOf(order, products), 56000);
+  });
+
+  it("suma el domicilio solo en la zona urbana, y siempre dice qué incluye", () => {
+    const total = (delivery: Delivery) => totalOf({ ...order, delivery }, products, URBAN_FEE);
+    assert.deepEqual(total(DELIVERY.URBAN), { label: "Total con domicilio", amount: 61000 });
+    assert.deepEqual(total(DELIVERY.RURAL), { label: "Total sin domicilio", amount: 56000 });
+    assert.deepEqual(total(DELIVERY.PICKUP), { label: "Total", amount: 56000 });
+  });
+
+  it("no cobra domicilio por un pedido vacío", () => {
+    assert.deepEqual(totalOf(EMPTY_ORDER, products, URBAN_FEE), { label: "Total", amount: 0 });
   });
 });
 
@@ -55,18 +73,19 @@ describe("orderMessage", () => {
   };
 
   it("queda vacío sin productos", () => {
-    assert.equal(orderMessage(EMPTY_ORDER, products), "");
+    assert.equal(orderMessage(EMPTY_ORDER, products, URBAN_FEE), "");
   });
 
   it("respeta el formato del negocio en un pedido a domicilio", () => {
     assert.equal(
-      orderMessage(order, products),
+      orderMessage(order, products, URBAN_FEE),
       [
         "¡Hola! Quiero hacer un pedido.",
         "",
         "🍔 *Pedido:*",
         "2 x Mixta: $40.000",
-        "*Total sin domicilio:* $40.000",
+        "Domicilio en zona urbana: $5.000",
+        "*Total con domicilio:* $45.000",
         "",
         "👤 *Nombre:* Ana",
         "📍 *Dirección de entrega:* Cra 1 #2-3",
@@ -76,19 +95,31 @@ describe("orderMessage", () => {
     );
   });
 
-  it("al recoger en el local no envía la dirección", () => {
-    const message = orderMessage({ ...order, delivery: DELIVERY.PICKUP, notes: " " }, products);
+  it("suma las bebidas después de las hamburguesas", () => {
+    const message = orderMessage(changeQuantity(order, "agua", 3), products, URBAN_FEE);
+    assert.match(message, /^2 x Mixta: \$40\.000\n3 x Agua natural: \$12\.000$/m);
+    assert.match(message, /\*Total con domicilio:\* \$57\.000/);
+  });
+
+  it("a una vereda no promete un costo de domicilio", () => {
+    const message = orderMessage({ ...order, delivery: DELIVERY.RURAL }, products, URBAN_FEE);
+    assert.match(message, /^Domicilio a vereda: lo define el domiciliario\n\*Total sin domicilio:\* \$40\.000$/m);
+    assert.match(message, /Cra 1 #2-3/);
+  });
+
+  it("al recoger en el local no envía la dirección ni cobra domicilio", () => {
+    const message = orderMessage({ ...order, delivery: DELIVERY.PICKUP, notes: " " }, products, URBAN_FEE);
     assert.match(message, /Recojo en el local/);
     assert.match(message, /\*Total:\* \$40\.000/);
-    assert.doesNotMatch(message, /Cra 1|Indicaciones/);
+    assert.doesNotMatch(message, /Cra 1|Indicaciones|[Dd]omicilio/);
   });
 });
 
 describe("orderMessage con combos", () => {
   it("dice qué incluye cada combo", () => {
-    const combos = [{ id: "combo", name: "Combo Clásica", price: 35000, includes: "con papas y bebida de 250 ml" }];
+    const combos = [{ id: "combo", kind: KIND.BURGER, name: "Combo Clásica", price: 35000, includes: "con papas y bebida de 250 ml" }];
     assert.match(
-      orderMessage(changeQuantity(EMPTY_ORDER, "combo", 1), combos),
+      orderMessage(changeQuantity(EMPTY_ORDER, "combo", 1), combos, URBAN_FEE),
       /^1 x Combo Clásica, con papas y bebida de 250 ml: \$35\.000$/m,
     );
   });
@@ -98,17 +129,23 @@ describe("pendingStep", () => {
   const withBurger = changeQuantity(EMPTY_ORDER, "mixta", 1);
 
   it("avanza en orden hasta que el pedido está completo", () => {
-    assert.equal(pendingStep(EMPTY_ORDER), STEP.BURGERS);
-    assert.equal(pendingStep(withBurger), STEP.DELIVERY);
+    assert.equal(pendingStep(EMPTY_ORDER, products), STEP.BURGERS);
+    assert.equal(pendingStep(withBurger, products), STEP.DELIVERY);
     const delivered = { ...withBurger, name: "Ana", address: "Cra 1 #2-3" };
-    assert.equal(pendingStep(delivered), STEP.PAYMENT);
-    assert.equal(pendingStep({ ...delivered, payment: "Efectivo" }), undefined);
+    assert.equal(pendingStep(delivered, products), STEP.PAYMENT);
+    assert.equal(pendingStep({ ...delivered, payment: "Efectivo" }, products), undefined);
+  });
+
+  it("la bebida es opcional y sola no alcanza para un pedido", () => {
+    assert.equal(isStepComplete(withBurger, STEP.DRINKS, products), true);
+    assert.equal(pendingStep(changeQuantity(EMPTY_ORDER, "agua", 1), products), STEP.BURGERS);
   });
 
   it("para recoger no pide la dirección, a domicilio sí", () => {
     const named = { ...withBurger, name: "Ana", address: "  " };
-    assert.equal(isStepComplete(named, STEP.DELIVERY), false);
-    assert.equal(isStepComplete({ ...named, delivery: DELIVERY.PICKUP }, STEP.DELIVERY), true);
+    assert.equal(isStepComplete(named, STEP.DELIVERY, products), false);
+    assert.equal(isStepComplete({ ...named, delivery: DELIVERY.RURAL }, STEP.DELIVERY, products), false);
+    assert.equal(isStepComplete({ ...named, delivery: DELIVERY.PICKUP }, STEP.DELIVERY, products), true);
   });
 });
 

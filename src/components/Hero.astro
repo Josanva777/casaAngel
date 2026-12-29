@@ -7,6 +7,7 @@ import { formatPrice } from "../domain/order.ts";
 import BuildButton from "./BuildButton.astro";
 import Fire from "./Fire.astro";
 import Halo from "./Halo.astro";
+import OpenStatus from "./OpenStatus.astro";
 
 const from = formatPrice(Math.min(...MENU.map(startingPrice)));
 ---
@@ -33,6 +34,7 @@ const from = formatPrice(Math.min(...MENU.map(startingPrice)));
       <BuildButton />
       <a class="link" href="#menu">Ver las hamburguesas</a>
     </div>
+    <div class="open"><OpenStatus /></div>
   </div>
 </section>
 
@@ -69,6 +71,10 @@ const from = formatPrice(Math.min(...MENU.map(startingPrice)));
     align-items: center;
     gap: 12px 30px;
     margin-top: 34px;
+  }
+
+  .open {
+    margin-top: 26px;
   }
 
   .burger {
@@ -112,6 +118,11 @@ const from = formatPrice(Math.min(...MENU.map(startingPrice)));
       gap: 4px 24px;
       margin-top: 18px;
     }
+
+    /* Acá empujaría la hamburguesa fuera de la pantalla; el aviso está también en el pedido. */
+    .open {
+      display: none;
+    }
   }
 
   /* Hasta 640 siempre, y las tabletas paradas. No alcanza con mirar la orientación: el teclado la cambia. */
@@ -138,6 +149,10 @@ const from = formatPrice(Math.min(...MENU.map(startingPrice)));
       gap: 12px 30px;
       max-width: none;
       margin-top: 24px;
+    }
+
+    .open {
+      margin-top: 14px;
     }
   }
 </style>

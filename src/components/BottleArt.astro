@@ -1,0 +1,50 @@
+---
+import type { Bottle } from "../data/drinks.ts";
+
+interface Props {
+  bottle: Bottle;
+}
+
+const { height, width, liquid, label, cap } = Astro.props.bottle;
+
+const VIEW = { width: 34, height: 82 };
+const NECK = 4.2;
+const CAP = 5;
+
+/* Se apoya en el borde de abajo: así las botellas quedan alineadas, como en un estante. */
+const center = VIEW.width / 2;
+const floor = VIEW.height - 1;
+const left = center - width / 2;
+const right = center + width / 2;
+const top = floor - height;
+const shoulder = top + CAP + height * 0.08;
+const body = shoulder + height * 0.2;
+const bend = height * 0.12;
+
+const outline = [
+  `M${center - NECK} ${top + CAP}V${shoulder}`,
+  `C${center - NECK} ${shoulder + bend} ${left} ${body - bend} ${left} ${body}`,
+  `V${floor - 4}Q${left} ${floor} ${left + 4} ${floor}H${right - 4}Q${right} ${floor} ${right} ${floor - 4}`,
+  `V${body}C${right} ${body - bend} ${center + NECK} ${shoulder + bend} ${center + NECK} ${shoulder}V${top + CAP}Z`,
+].join("");
+---
+
+<svg viewBox={`0 0 ${VIEW.width} ${VIEW.height}`} aria-hidden="true">
+  <path d={outline} fill={liquid} stroke="rgb(255 240 214 / 0.45)" stroke-width="0.8"></path>
+  <rect x={left} y={body + height * 0.06} width={width} height={height * 0.28} fill={label}></rect>
+  <path
+    d={`M${left + width * 0.2} ${body}V${floor - 6}`}
+    stroke="#fff"
+    stroke-opacity="0.45"
+    stroke-width={width * 0.09}
+    stroke-linecap="round"></path>
+  <rect x={center - NECK - 1} y={top} width={NECK * 2 + 2} height={CAP} rx="1.4" fill={cap}></rect>
+</svg>
+
+<style>
+  svg {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+</style>

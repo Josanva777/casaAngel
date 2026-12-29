@@ -4,7 +4,7 @@ import {
   type Burger,
   type Variant,
 } from "../domain/burger.ts";
-import type { OrderProduct } from "../domain/order.ts";
+import { KIND, type OrderProduct } from "../domain/order.ts";
 
 /** Carta vigente de Casa Ángel Burger, diciembre de 2026. */
 export const MENU: readonly Burger[] = [
@@ -107,7 +107,16 @@ export function productsOf({ id, name, prices }: Burger): BurgerProduct[] {
   return VARIANT_LABELS.flatMap(({ variant, label, productName, includes }) => {
     const price = prices[variant];
     if (price === undefined) return [];
-    return [{ id: `${id}-${variant}`, name: productName(name), label, price, ...(includes && { includes }) }];
+    return [
+      {
+        id: `${id}-${variant}`,
+        kind: KIND.BURGER,
+        name: productName(name),
+        label,
+        price,
+        ...(includes && { includes }),
+      },
+    ];
   });
 }
 
