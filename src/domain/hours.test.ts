@@ -11,25 +11,32 @@ const status = (day: number, time: string) => {
 };
 
 describe("horario del negocio", () => {
-  it("tiene un solo horario para cada día de la semana", () => {
+  it("abre todos los días menos el martes, con un solo horario por día", () => {
     const days = BUSINESS.schedule.flatMap((shift): readonly number[] => shift.days);
-    assert.deepEqual([...days].sort(), [0, 1, 2, 3, 4, 5, 6]);
+    assert.deepEqual([...days].sort(), [0, 1, 3, 4, 5, 6]);
   });
 
   it("se escribe como lo dice el negocio", () => {
     assert.deepEqual(
       BUSINESS.schedule.map((shift) => formatShift(shift).replaceAll("\u00a0", " ")),
-      ["Domingo a jueves, de 5 a 10 p. m.", "Viernes y sábado, de 5 a 11 p. m."],
+      ["Domingo, lunes, miércoles y jueves, de 5 a 10 p. m.", "Viernes y sábado, de 5 a 11 p. m."],
     );
   });
 });
 
 describe("openingStatus", () => {
   it("abre en punto y cierra en punto", () => {
-    assert.equal(status(1, "16:59"), "no: Abrimos hoy a las 5 p. m.");
-    assert.equal(status(1, "17:00"), "sí: Abierto ahora, hasta las 10 p. m.");
-    assert.equal(status(1, "21:59"), "sí: Abierto ahora, hasta las 10 p. m.");
-    assert.equal(status(1, "22:00"), "no: Abrimos mañana a las 5 p. m.");
+    assert.equal(status(3, "16:59"), "no: Abrimos hoy a las 5 p. m.");
+    assert.equal(status(3, "17:00"), "sí: Abierto ahora, hasta las 10 p. m.");
+    assert.equal(status(3, "21:59"), "sí: Abierto ahora, hasta las 10 p. m.");
+    assert.equal(status(3, "22:00"), "no: Abrimos mañana a las 5 p. m.");
+  });
+
+  it("el martes avisa que no hay servicio, a cualquier hora", () => {
+    for (const time of ["00:10", "12:00", "18:00", "23:59"]) {
+      assert.equal(status(2, time), "no: Hoy no hay servicio. Volvemos mañana a las 5 p. m.");
+    }
+    assert.equal(status(1, "22:00"), "no: Abrimos el miércoles a las 5 p. m.");
   });
 
   it("viernes y sábado cierra una hora más tarde; el domingo, no", () => {
@@ -45,8 +52,8 @@ describe("openingStatus", () => {
 
   it("si un día no abre, nombra el siguiente que sí", () => {
     const weekend: Shift[] = [{ label: "Sábado", days: [6], opens: 11, closes: 15 }];
-    assert.equal(openingStatus(at(1, "12:00"), weekend).text, `Abrimos el sábado a las ${formatHour(11)}`);
+    assert.equal(openingStatus(at(1, "12:00"), weekend).text, `Hoy no hay servicio. Volvemos el sábado a las ${formatHour(11)}`);
     assert.equal(openingStatus(at(6, "15:00"), weekend).text, `Abrimos el sábado a las ${formatHour(11)}`);
-    assert.equal(formatShift(weekend[0]!), `Sábado, de ${formatHour(11)} a ${formatHour(15)}`);
+    assert.equal(formatShift(weekend[0]!), `Sábado, de\u00a0${formatHour(11)}\u00a0a\u00a0${formatHour(15)}`);
   });
 });

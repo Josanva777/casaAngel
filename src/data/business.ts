@@ -11,11 +11,12 @@ export const BUSINESS = {
   instagramHandle: "@casaangelburger",
   address: "Calle 10 BB #10-09, local 106",
   city: "Girardota, Antioquia",
-  hours: "Todos los días desde las 5\u00a0p.\u00a0m.",
+  hours: "De miércoles a lunes desde las 5\u00a0p.\u00a0m.",
   schedule: [
-    { label: "Domingo a jueves", days: [0, 1, 2, 3, 4], opens: 17, closes: 22 },
+    { label: "Domingo, lunes, miércoles y jueves", days: [0, 1, 3, 4], opens: 17, closes: 22 },
     { label: "Viernes y sábado", days: [5, 6], opens: 17, closes: 23 },
   ],
+  dayOff: "Los martes no hay servicio",
   /** Domicilio en la zona urbana. En las veredas, el costo lo define el domiciliario. */
   urbanDeliveryFee: 5000,
   location: LOCATION,

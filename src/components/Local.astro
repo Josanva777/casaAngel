@@ -27,6 +27,7 @@ const { lat, lng } = BUSINESS.location;
         <address>
           {BUSINESS.address}
           {BUSINESS.schedule.map((shift) => <span>{formatShift(shift)}</span>)}
+          <span>{BUSINESS.dayOff}</span>
         </address>
         <div class="actions">
           <Directions />

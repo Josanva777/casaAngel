@@ -17,12 +17,12 @@ const HOUR = 3_600_000;
 const COLOMBIA = -5 * HOUR;
 const DAY_NAMES = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
 
-/** Con espacios que no se cortan, para que "p. m." no quede solo en otra línea. */
+/** Con espacios que no se cortan, para que la hora no quede partida en dos líneas. */
 export const formatHour = (hour: number): string =>
   `${hour % 12 || 12}\u00a0${hour < 12 ? "a" : "p"}.\u00a0m.`;
 
 export const formatShift = ({ label, opens, closes }: Shift): string =>
-  `${label}, de ${hourInRange(opens, closes)} a ${formatHour(closes)}`;
+  `${label}, de\u00a0${hourInRange(opens, closes)}\u00a0a\u00a0${formatHour(closes)}`;
 
 /** "de 5 a 10 p. m." alcanza cuando las dos horas son de la misma mitad del día. */
 const hourInRange = (opens: number, closes: number): string =>
@@ -46,7 +46,8 @@ export function openingStatus(now: Date, schedule: readonly Shift[]): OpeningSta
     const next = shiftOn(today + ahead);
     if (!next) continue;
     const day = ahead === 1 ? "mañana" : `el ${DAY_NAMES[(today + ahead) % 7]}`;
-    return { isOpen: false, text: `Abrimos ${day} a las ${formatHour(next.opens)}` };
+    const text = `${day} a las ${formatHour(next.opens)}`;
+    return { isOpen: false, text: current ? `Abrimos ${text}` : `Hoy no hay servicio. Volvemos ${text}` };
   }
   return { isOpen: false, text: "Cerrado" };
 }
