@@ -32,6 +32,8 @@ export interface OrderTotal {
 
 export interface Order {
   quantities: Readonly<Record<string, number>>;
+  /** Lo que el cliente quiere quitar o agregar a cada producto, con sus palabras. */
+  itemNotes: Readonly<Record<string, string>>;
   delivery: Delivery;
   name: string;
   address: string;
@@ -41,6 +43,7 @@ export interface Order {
 
 export const EMPTY_ORDER: Order = {
   quantities: {},
+  itemNotes: {},
   delivery: DELIVERY.URBAN,
   name: "",
   address: "",
@@ -60,13 +63,18 @@ export type Step = (typeof STEP)[keyof typeof STEP];
 
 export const STEPS: readonly Step[] = [STEP.BURGERS, STEP.DRINKS, STEP.DELIVERY, STEP.PAYMENT];
 
-const clamp = (value: number) => Math.min(Math.max(Math.trunc(value), 0), MAX_PER_ITEM);
+export const clampQuantity = (value: number): number => Math.min(Math.max(Math.trunc(value), 0), MAX_PER_ITEM);
 
 export function changeQuantity(order: Order, productId: string, delta: number): Order {
-  const quantity = clamp((order.quantities[productId] ?? 0) + delta);
+  const quantity = clampQuantity((order.quantities[productId] ?? 0) + delta);
   const { [productId]: _previous, ...rest } = order.quantities;
   return { ...order, quantities: quantity > 0 ? { ...rest, [productId]: quantity } : rest };
 }
+
+export const noteItem = (order: Order, productId: string, note: string): Order => ({
+  ...order,
+  itemNotes: { ...order.itemNotes, [productId]: note },
+});
 
 export function countItems(order: Order): number {
   return Object.values(order.quantities).reduce((sum, quantity) => sum + quantity, 0);
@@ -114,7 +122,12 @@ export function formatPrice(pesos: number): string {
 export function orderMessage(order: Order, products: readonly OrderProduct[], urbanFee: number): string {
   const items = products.flatMap(({ id, name, price, includes }) => {
     const quantity = order.quantities[id] ?? 0;
-    return quantity > 0 ? [`${quantity} x ${name}${includes ? `, ${includes}` : ""}: ${formatPrice(price * quantity)}`] : [];
+    if (quantity === 0) return [];
+    const note = (order.itemNotes[id] ?? "").trim().replace(/\s+/g, " ");
+    return [
+      `${quantity} x ${name}${includes ? `, ${includes}` : ""}: ${formatPrice(price * quantity)}`,
+      ...(note ? [`*Nota:* ${note}`] : []),
+    ];
   });
   if (items.length === 0) return "";
 
@@ -145,42 +158,6 @@ export function whatsappUrl(phone: string, message: string): string {
   return `https://wa.me/${phone}${message ? `?text=${encodeURIComponent(message)}` : ""}`;
 }
 
-/** Recupera un pedido guardado sin confiar en lo que haya en el navegador. */
-export function parseOrder(raw: string | null, products: readonly OrderProduct[]): Order {
-  if (raw === null) return EMPTY_ORDER;
-
-  let data: unknown;
-  try {
-    data = JSON.parse(raw);
-  } catch {
-    return EMPTY_ORDER;
-  }
-  if (!isRecord(data)) return EMPTY_ORDER;
-
-  const saved = isRecord(data["quantities"]) ? data["quantities"] : {};
-  const quantities: Record<string, number> = {};
-  for (const { id } of products) {
-    const quantity = saved[id];
-    if (typeof quantity === "number" && Number.isFinite(quantity) && clamp(quantity) > 0) {
-      quantities[id] = clamp(quantity);
-    }
-  }
-
-  return {
-    quantities,
-    delivery: asDelivery(data["delivery"]),
-    name: asText(data["name"]),
-    address: asText(data["address"]),
-    payment: asText(data["payment"]),
-    notes: asText(data["notes"]),
-  };
-}
-
 /** Lo que no se reconoce cuenta como zona urbana, la opción marcada de entrada. */
 export const asDelivery = (value: unknown): Delivery =>
   Object.values(DELIVERY).find((option) => option === value) ?? DELIVERY.URBAN;
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
-
-const asText = (value: unknown): string => (typeof value === "string" ? value : "");

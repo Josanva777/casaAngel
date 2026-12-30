@@ -9,6 +9,7 @@ import Hero from "../components/Hero.astro";
 import Local from "../components/Local.astro";
 import MenuIndex from "../components/MenuIndex.astro";
 import OrderForm from "../components/OrderForm.astro";
+import SavedOrder from "../components/SavedOrder.astro";
 import VariantPicker from "../components/VariantPicker.astro";
 import { BUSINESS } from "../data/business.ts";
 import { MENU, productsOf } from "../data/menu.ts";
@@ -63,6 +64,7 @@ const posters = MENU.map((burger) => {
     <Local />
   </main>
   <Footer />
+  <SavedOrder />
 </Base>
 
 <script>

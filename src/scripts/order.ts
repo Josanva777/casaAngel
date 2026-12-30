@@ -8,8 +8,8 @@ import {
   isStepComplete,
   KIND,
   MAX_PER_ITEM,
+  noteItem,
   orderMessage,
-  parseOrder,
   pendingStep,
   STEP,
   STEPS,
@@ -20,7 +20,9 @@ import {
   type OrderProduct,
   type Step,
 } from "../domain/order.ts";
+import { parseSaved, serialize, STATE, stateOf, withItemsOf, withoutItems, type SavedOrder } from "../domain/saved-order.ts";
 import { fly } from "./flight.ts";
+import { REASON, setupOffer, type Reason } from "./offer.ts";
 
 const STORAGE_KEY = "casa-angel:pedido";
 
@@ -33,14 +35,20 @@ const storage = {
       return null;
     }
   },
-  write(order: Order): void {
+  write(saved: SavedOrder): void {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(order));
+      localStorage.setItem(STORAGE_KEY, serialize(saved));
     } catch {
       /* sin almacenamiento */
     }
   },
 };
+
+/** Un pedido fuera de la vista, con el paso en el que estaba. */
+interface AsideOrder {
+  order: Order;
+  step: Step;
+}
 
 const element = (tag: "strong" | "span", text: string, className = ""): HTMLElement => {
   const node = document.createElement(tag);
@@ -79,6 +87,7 @@ function setupOrder(form: HTMLFormElement): void {
   const send = find<HTMLAnchorElement>("[data-send]");
   const next = find<HTMLButtonElement>("[data-next]");
   const back = find<HTMLButtonElement>("[data-back]");
+  const clear = find<HTMLButtonElement>("[data-clear]");
   const hint = find<HTMLElement>("[data-hint]");
   const total = find<HTMLElement>("[data-total]");
   const totalLabel = find<HTMLElement>("[data-total-label]");
@@ -93,6 +102,8 @@ function setupOrder(form: HTMLFormElement): void {
   const methods = findAll<HTMLInputElement>("[name=method]");
   const addButtons = [...document.querySelectorAll<HTMLButtonElement>("[data-add]")];
   const cart = document.querySelector<HTMLElement>("[data-cart]");
+  const notice = document.querySelector<HTMLElement>("[data-saved]");
+  if (!notice) throw new Error("Falta el aviso del pedido apartado");
   const fields = {
     name: find<HTMLInputElement>("[name=name]"),
     address: find<HTMLInputElement>("[name=address]"),
@@ -100,12 +111,19 @@ function setupOrder(form: HTMLFormElement): void {
     notes: find<HTMLTextAreaElement>("[name=notes]"),
   };
 
-  let order = parseOrder(storage.read(), products);
+  let { order, changedAt, sent } = parseSaved(storage.read(), products);
+  let aside: AsideOrder | undefined;
   let step: Step = STEP.BURGERS;
   /** Hasta dónde llegó: un paso opcional se marca como hecho recién cuando se lo pasa. */
   let furthest = 0;
 
   const quantityOf = (productId = "") => order.quantities[productId] ?? 0;
+
+  const save = (wasSent = false) => {
+    changedAt = Date.now();
+    sent = wasSent;
+    storage.write({ order, changedAt, sent });
+  };
 
   const render = () => {
     const text = orderMessage(order, products, urbanFee);
@@ -144,7 +162,7 @@ function setupOrder(form: HTMLFormElement): void {
       button.disabled = quantity === MAX_PER_ITEM;
     }
 
-    renderTabs();
+    renderNavigation();
   };
 
   const isStepDone = (target: Step) =>
@@ -152,7 +170,8 @@ function setupOrder(form: HTMLFormElement): void {
       ? furthest > STEPS.indexOf(target) || includesKind(order, products, KIND.DRINK)
       : isStepComplete(order, target, products);
 
-  const renderTabs = () => {
+  const renderNavigation = () => {
+    clear.hidden = step !== STEP.BURGERS || countItems(order) === 0;
     for (const tab of tabs) {
       const target = tab.dataset["go"] as Step;
       tab.toggleAttribute("data-done", isStepDone(target));
@@ -172,7 +191,9 @@ function setupOrder(form: HTMLFormElement): void {
   const update = (nextOrder: Order) => {
     order = nextOrder;
     hint.textContent = "";
-    storage.write(order);
+    /* Agregar un producto es empezar otro pedido. Hasta entonces, el guardado es el apartado. */
+    if (aside && countItems(order) > 0) forgetAside();
+    if (!aside) save();
     render();
   };
 
@@ -205,7 +226,7 @@ function setupOrder(form: HTMLFormElement): void {
       panel.toggleAttribute("inert", index !== position);
       panel.toggleAttribute("data-passed", index < position);
     }
-    renderTabs();
+    renderNavigation();
     const last = position === STEPS.length - 1;
     back.hidden = position === 0;
     next.hidden = last;
@@ -251,16 +272,77 @@ function setupOrder(form: HTMLFormElement): void {
     });
   };
 
-  fields.name.value = order.name;
-  fields.address.value = order.address;
-  fields.notes.value = order.notes;
-  find<HTMLInputElement>(`[name=delivery][value=${order.delivery}]`).checked = true;
-  const savedMethod = methods.find(({ value }) => value !== "" && value === order.payment);
-  if (savedMethod) savedMethod.checked = true;
-  else if (order.payment) {
-    other.checked = true;
-    fields.payment.value = order.payment;
-  }
+  const fillFields = () => {
+    fields.name.value = order.name;
+    fields.address.value = order.address;
+    fields.notes.value = order.notes;
+    find<HTMLInputElement>(`[name=delivery][value=${order.delivery}]`).checked = true;
+    const savedMethod = methods.find(({ value }) => value !== "" && value === order.payment);
+    if (savedMethod) savedMethod.checked = true;
+    else if (order.payment) {
+      other.checked = true;
+      fields.payment.value = order.payment;
+    }
+    for (const row of rows) {
+      const note = row.querySelector<HTMLTextAreaElement>("[data-note]");
+      if (note) note.value = order.itemNotes[row.dataset["product"] ?? ""] ?? "";
+    }
+  };
+
+  /** Pone en pantalla un pedido que no se armó recién: el guardado, el recuperado o el vacío. */
+  const display = (target: Step) => {
+    fillFields();
+    furthest = 0;
+    showStep(target);
+    const chosen = variants.find((group) =>
+      rows.some((row) => group.contains(row) && quantityOf(row.dataset["product"]) > 0),
+    )?.dataset["variants"];
+    if (chosen) pickBurger(chosen);
+    render();
+    renderCart();
+  };
+
+  /** Quita los productos de la vista sin perderlos: el cliente decide si los recupera. */
+  const setAside = (reason: Reason) => {
+    const count = countItems(order);
+    const contents = `${count} ${count === 1 ? "producto" : "productos"} por ${formatPrice(subtotalOf(order, products))}`;
+    aside = { order, step };
+    order = withoutItems(order);
+    display(STEP.BURGERS);
+    offer.show(reason, contents);
+  };
+
+  const forgetAside = () => {
+    aside = undefined;
+    offer.hide();
+  };
+
+  const offer = setupOffer(
+    notice,
+    () => {
+      if (!aside) return;
+      const { order: recovered, step: previous } = aside;
+      update(withItemsOf(order, recovered));
+      display(previous);
+      goTo(previous);
+      form.scrollIntoView();
+    },
+    () => {
+      forgetAside();
+      save();
+    },
+  );
+
+  /** Al llegar o al volver a la página, un pedido que ya no es de ahora deja de estar puesto. */
+  const review = () => {
+    if (aside) return;
+    const state = stateOf({ order, changedAt, sent }, Date.now());
+    if (state === STATE.EXPIRED) {
+      order = withoutItems(order);
+      save();
+      display(STEP.BURGERS);
+    } else if (state !== STATE.CURRENT && countItems(order) > 0) setAside(state);
+  };
 
   form.addEventListener("click", (event) => {
     const button = (event.target as Element).closest<HTMLButtonElement>("button");
@@ -273,6 +355,12 @@ function setupOrder(form: HTMLFormElement): void {
     }
     else if (button === next) advance();
     else if (button === back) goTo(STEPS[STEPS.indexOf(step) - 1] ?? step);
+    else if (button === clear) {
+      setAside(REASON.CLEARED);
+      /* Lo pidió el cliente: si recarga la página, sigue vacío. */
+      save();
+      goTo(STEP.BURGERS);
+    }
     else if (button.dataset["go"]) goTo(button.dataset["go"] as Step);
   });
 
@@ -280,6 +368,10 @@ function setupOrder(form: HTMLFormElement): void {
     const input = event.target as HTMLInputElement;
     if (input.name === "burger") {
       pickBurger(input.value);
+      return;
+    }
+    if ("note" in input.dataset) {
+      update(noteItem(order, input.closest<HTMLElement>("[data-product]")?.dataset["product"] ?? "", input.value));
       return;
     }
     readFields();
@@ -299,7 +391,11 @@ function setupOrder(form: HTMLFormElement): void {
 
   send.addEventListener("click", (event) => {
     const pending = pendingStep(order, products);
-    if (!pending) return;
+    if (!pending) {
+      /* Sigue a la vista por si WhatsApp no abre; al volver a la página, se aparta. */
+      save(true);
+      return;
+    }
     event.preventDefault();
     if (pending !== step) goTo(pending);
     explainMissing();
@@ -315,9 +411,13 @@ function setupOrder(form: HTMLFormElement): void {
     });
   }
 
-  showStep(step);
-  render();
-  renderCart();
+  display(step);
+  review();
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) review();
+  });
+  /* Al volver con el botón Atrás, el navegador puede mostrar la página tal como quedó. */
+  window.addEventListener("pageshow", review);
 }
 
 const form = document.querySelector<HTMLFormElement>("#order-form");

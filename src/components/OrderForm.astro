@@ -94,8 +94,20 @@ const payments = ["Efectivo", "Transferencia"];
                       </p>
                       <strong>{formatPrice(price)}</strong>
                       <Stepper name={name} />
+                      <label class="field change">
+                        <textarea
+                          rows="2"
+                          maxlength="140"
+                          autocomplete="off"
+                          placeholder="Por ejemplo: sin cebolla"
+                          aria-label={`¿Quitar o agregar algo? ${name}`}
+                          data-note
+                        />
+                        <span aria-hidden="true">¿Quitar o agregar algo?</span>
+                      </label>
                     </div>
                   ))}
+                  <p class="note extras">Si agregas algo con costo, te confirmamos el valor por WhatsApp.</p>
                 </div>
               ))
             }
@@ -177,7 +189,7 @@ const payments = ["Efectivo", "Transferencia"];
               <span>¿Con qué medio?</span>
             </label>
             <label class="field">
-              <textarea id="order-notes" name="notes" rows="3" maxlength="280" placeholder=" "></textarea>
+              <textarea id="order-notes" name="notes" rows="3" maxlength="280" autocomplete="off" placeholder=" "></textarea>
               <span>Indicaciones (opcional)</span>
             </label>
           </div>
@@ -186,6 +198,7 @@ const payments = ["Efectivo", "Transferencia"];
         <p class="hint" data-hint role="alert"></p>
         <div class="controls">
           <button type="button" class="link back" data-back hidden>Atrás</button>
+          <button type="button" class="link back" data-clear hidden>Vaciar pedido</button>
           <p class="total">
             <span data-total-label>Total</span>
             <strong data-total>{formatPrice(0)}</strong>
@@ -447,7 +460,7 @@ const payments = ["Efectivo", "Transferencia"];
     transform: translateY(-8px) scale(1.12);
   }
 
-  :focus-visible + span {
+  .visually-hidden:focus-visible + span {
     outline: 2px solid var(--paper);
     outline-offset: 3px;
   }
@@ -536,6 +549,46 @@ const payments = ["Efectivo", "Transferencia"];
     stroke-width: 1.6;
     stroke-linejoin: round;
     stroke-linecap: round;
+  }
+
+  /* La nota aparece recién al elegir la hamburguesa: quien la quiere tal cual no la ve de más. */
+  .change {
+    grid-column: 1 / -1;
+    margin: 4px 0 2px -8px;
+  }
+
+  .product:not([data-chosen]) .change {
+    display: none;
+  }
+
+  .change textarea {
+    min-height: 58px;
+    padding: 25px 16px 7px;
+    border-radius: 14px;
+    field-sizing: content;
+  }
+
+  .change span {
+    top: 18px;
+    left: 16px;
+  }
+
+  /* El ejemplo espera a que el nombre del campo suba y le deje el lugar. */
+  .change textarea::placeholder {
+    color: transparent;
+  }
+
+  .change textarea:focus::placeholder {
+    color: var(--ash);
+  }
+
+  .extras {
+    margin: 2px 4px 0;
+    font-size: 0.9375rem;
+  }
+
+  .variants:not(:has([data-chosen])) .extras {
+    display: none;
   }
 
   /* --- entrega y pago --- */

@@ -9,8 +9,8 @@ import {
   isStepComplete,
   KIND,
   MAX_PER_ITEM,
+  noteItem,
   orderMessage,
-  parseOrder,
   pendingStep,
   STEP,
   subtotalOf,
@@ -115,6 +115,20 @@ describe("orderMessage", () => {
   });
 });
 
+describe("orderMessage con notas", () => {
+  const order = changeQuantity(changeQuantity(EMPTY_ORDER, "clasica", 1), "mixta", 2);
+
+  it("pone la nota debajo de su hamburguesa, en una sola línea", () => {
+    const message = orderMessage(noteItem(order, "clasica", " sin cebolla,\n con más queso "), products, URBAN_FEE);
+    assert.match(message, /^1 x Clásica: \$18\.000\n\*Nota:\* sin cebolla, con más queso\n2 x Mixta: \$40\.000$/m);
+  });
+
+  it("no envía notas en blanco ni de productos que ya no están en el pedido", () => {
+    const noted = noteItem(noteItem(order, "clasica", "  "), "mixta", "sin tomate");
+    assert.doesNotMatch(orderMessage(changeQuantity(noted, "mixta", -2), products, URBAN_FEE), /Nota/);
+  });
+});
+
 describe("orderMessage con combos", () => {
   it("dice qué incluye cada combo", () => {
     const combos = [{ id: "combo", kind: KIND.BURGER, name: "Combo Clásica", price: 35000, includes: "con papas y bebida de 250 ml" }];
@@ -158,22 +172,5 @@ describe("formatPrice y whatsappUrl", () => {
   it("codifica el mensaje", () => {
     assert.equal(whatsappUrl("57", "a & b\nñ"), "https://wa.me/57?text=a%20%26%20b%0A%C3%B1");
     assert.equal(whatsappUrl("57", ""), "https://wa.me/57");
-  });
-});
-
-describe("parseOrder", () => {
-  it("vuelve al pedido vacío con datos corruptos", () => {
-    for (const raw of [null, "{", "null", "[]", "3"]) {
-      assert.deepEqual(parseOrder(raw, products), EMPTY_ORDER);
-    }
-  });
-
-  it("descarta productos desconocidos y cantidades inválidas", () => {
-    const raw = JSON.stringify({
-      quantities: { clasica: 3, mixta: "2", vieja: 4 },
-      delivery: "teletransporte",
-      name: 7,
-    });
-    assert.deepEqual(parseOrder(raw, products), { ...EMPTY_ORDER, quantities: { clasica: 3 } });
   });
 });
