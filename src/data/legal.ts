@@ -3,7 +3,7 @@
  * Sin NIT o sin correo el sitio no compila, así no se publica una política a medias.
  * El titular es la persona o la empresa dueña del NIT, no el nombre comercial. Vacío, no se muestra.
  */
-const HOLDER: string = "";
+const HOLDER: string = "Juan Esteban Serna Restrepo";
 const TAX_ID: string = "1007306320-3";
 const EMAIL: string = "casaangelcompany@gmail.com";
 
