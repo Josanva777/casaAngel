@@ -3,6 +3,7 @@ import { BUSINESS } from "../data/business.ts";
 import { DRINKS, drinkProduct } from "../data/drinks.ts";
 import { MENU, productsOf } from "../data/menu.ts";
 import { BURGER_PHOTOS } from "../data/photos.ts";
+import { ROUTES } from "../data/routes.ts";
 import { DELIVERY, formatPrice, STEP, whatsappUrl } from "../domain/order.ts";
 import DrinkShelf from "./DrinkShelf.astro";
 import Fire from "./Fire.astro";
@@ -166,6 +167,10 @@ const payments = ["Efectivo", "Transferencia"];
               />
               <span>Dirección de entrega</span>
             </label>
+            <p class="note agreement">
+              Usamos estos datos solo para preparar y entregar tu pedido. Al enviarlo autorizas ese uso, según
+              la <a href={ROUTES.privacy} target="_blank">política de datos</a>.
+            </p>
           </div>
 
           <div class="panel" role="group" aria-labelledby="step-payment" data-panel={STEP.PAYMENT} inert>
@@ -192,6 +197,10 @@ const payments = ["Efectivo", "Transferencia"];
               <textarea id="order-notes" name="notes" rows="3" maxlength="280" autocomplete="off" placeholder=" "></textarea>
               <span>Indicaciones (opcional)</span>
             </label>
+            <p class="note agreement">
+              El pedido queda en firme cuando te lo confirmamos por WhatsApp.{" "}
+              <a href={ROUTES.terms} target="_blank">Ver los términos</a>.
+            </p>
           </div>
         </div>
 
@@ -409,6 +418,16 @@ const payments = ["Efectivo", "Transferencia"];
     max-width: 58ch;
     margin-top: -6px;
     color: var(--ash);
+  }
+
+  .agreement {
+    font-size: 0.9375rem;
+  }
+
+  .agreement a {
+    color: var(--paper);
+    text-decoration-color: var(--bronze);
+    text-underline-offset: 4px;
   }
 
   /* --- hamburguesas --- */

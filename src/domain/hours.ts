@@ -17,9 +17,12 @@ const HOUR = 3_600_000;
 const COLOMBIA = -5 * HOUR;
 const DAY_NAMES = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
 
+/** La hora del local, para leer con los métodos UTC: quien mira la página puede estar en otro país. */
+export const inColombia = (now: Date): Date => new Date(now.getTime() + COLOMBIA);
+
 /** Con espacios que no se cortan, para que la hora no quede partida en dos líneas. */
-export const formatHour = (hour: number): string =>
-  `${hour % 12 || 12}\u00a0${hour < 12 ? "a" : "p"}.\u00a0m.`;
+export const formatHour = (hour: number, minutes = 0): string =>
+  `${hour % 12 || 12}${minutes > 0 ? `:${String(minutes).padStart(2, "0")}` : ""}\u00a0${hour < 12 ? "a" : "p"}.\u00a0m.`;
 
 export const formatShift = ({ label, opens, closes }: Shift): string =>
   `${label}, de\u00a0${hourInRange(opens, closes)}\u00a0a\u00a0${formatHour(closes)}`;
@@ -28,9 +31,8 @@ export const formatShift = ({ label, opens, closes }: Shift): string =>
 const hourInRange = (opens: number, closes: number): string =>
   opens < 12 === closes < 12 ? String(opens % 12 || 12) : formatHour(opens);
 
-/** Usa la hora del local, no la del celular: quien mira la página puede estar en otro país. */
 export function openingStatus(now: Date, schedule: readonly Shift[]): OpeningStatus {
-  const local = new Date(now.getTime() + COLOMBIA);
+  const local = inColombia(now);
   const today = local.getUTCDay();
   const hour = local.getUTCHours() + local.getUTCMinutes() / 60;
   const shiftOn = (day: number) => schedule.find(({ days }) => days.includes(day % 7));

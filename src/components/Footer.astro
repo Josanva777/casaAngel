@@ -1,5 +1,7 @@
 ---
 import { BUSINESS } from "../data/business.ts";
+import { MEASURES_VISITS, OWNER } from "../data/legal.ts";
+import { ROUTES } from "../data/routes.ts";
 import Logo from "./Logo.astro";
 ---
 
@@ -12,6 +14,17 @@ import Logo from "./Logo.astro";
       <li><a href={`https://wa.me/${BUSINESS.phone}`} target="_blank" rel="noopener">WhatsApp, {BUSINESS.phoneLabel}</a></li>
       <li>{BUSINESS.address}, {BUSINESS.city}</li>
     </ul>
+  </div>
+  {/* La ley pide que la identidad del vendedor y el enlace a la autoridad estén siempre a la vista. */}
+  <div class="wrap terms">
+    <ul>
+      <li><a href={ROUTES.terms}>Términos del pedido</a></li>
+      <li><a href={ROUTES.privacy}>Política de datos y cookies</a></li>
+      {MEASURES_VISITS && <li><button type="button" data-consent-open hidden>Preferencias de cookies</button></li>}
+      <li><a href={`${ROUTES.terms}#reclamos`}>Reclamos</a></li>
+      <li><a href="https://www.sic.gov.co" target="_blank" rel="noopener">Superintendencia de Industria y Comercio</a></li>
+    </ul>
+    <p>{BUSINESS.name}{OWNER.name && ` es de ${OWNER.name}`}, NIT {OWNER.taxId}. {OWNER.email}</p>
   </div>
 </footer>
 
@@ -47,7 +60,46 @@ import Logo from "./Logo.astro";
     color: var(--ash);
   }
 
-  a {
+  .terms {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+    padding-block: 22px 30px;
+    font-size: 0.9375rem;
+  }
+
+  .terms ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 28px;
+  }
+
+  .terms li {
+    margin: 0;
+  }
+
+  .terms :is(a, button) {
+    display: inline-block;
+    padding: 8px 0;
+  }
+
+  .terms p {
+    color: var(--ash);
+    overflow-wrap: anywhere;
+  }
+
+  button {
+    border: 0;
+    background: none;
+    text-decoration-line: underline;
+    cursor: pointer;
+  }
+
+  button[hidden] {
+    display: none;
+  }
+
+  a,
+  button {
     color: var(--paper);
     text-decoration-color: var(--bronze);
     text-decoration-thickness: 1px;

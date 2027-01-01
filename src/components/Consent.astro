@@ -1,0 +1,58 @@
+---
+import { ANALYTICS_ID, IN_FORCE_SINCE } from "../data/legal.ts";
+import { ROUTES } from "../data/routes.ts";
+import { CHOICE } from "../domain/consent.ts";
+---
+
+{/* Los dos botones pesan lo mismo: rechazar tiene que ser tan fácil como aceptar. */}
+<section
+  class="notice consent"
+  aria-labelledby="consent-title"
+  tabindex="-1"
+  data-consent
+  data-analytics-id={ANALYTICS_ID}
+  data-policy={IN_FORCE_SINCE}
+  hidden
+>
+  <div>
+    <h2 class="notice-title" id="consent-title">Usamos cookies</h2>
+    <p>
+      Nos ayudan a mejorar la página y a analizar las visitas. Puedes aceptarlas o rechazarlas.{" "}
+      <a href={`${ROUTES.privacy}#cookies`}>Política de cookies</a>
+    </p>
+  </div>
+  <div class="notice-actions">
+    <button class="button" type="button" data-choice={CHOICE.REJECTED}>Rechazar</button>
+    <button class="button" type="button" data-choice={CHOICE.ACCEPTED}>Aceptar</button>
+  </div>
+</section>
+
+<script>
+  import { setupConsent } from "../scripts/consent.ts";
+
+  document.querySelectorAll<HTMLElement>("[data-consent]").forEach(setupConsent);
+</script>
+
+<style>
+  .consent {
+    outline: none;
+  }
+
+  .consent > div:first-child {
+    flex: 1 1 340px;
+  }
+
+  p {
+    font-size: 1rem;
+  }
+
+  .button {
+    flex: 1 1 auto;
+    min-height: 46px;
+  }
+
+  /* De a un aviso por vez: el del pedido va primero, porque es de lo que el cliente vino a hacer. */
+  :global([data-saved]:not([hidden])) ~ .consent {
+    display: none;
+  }
+</style>

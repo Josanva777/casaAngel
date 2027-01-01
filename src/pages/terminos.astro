@@ -1,0 +1,100 @@
+---
+import OwnerInfo from "../components/OwnerInfo.astro";
+import { BUSINESS } from "../data/business.ts";
+import { ROUTES } from "../data/routes.ts";
+import { formatShift } from "../domain/hours.ts";
+import { formatPrice } from "../domain/order.ts";
+import Legal from "../layouts/Legal.astro";
+---
+
+<Legal
+  title="Términos del pedido"
+  description="Cómo se confirma, se paga y se entrega un pedido de Casa Ángel Burger, y cómo presentar un reclamo."
+>
+  <ul class="summary">
+    <li>La página escribe tu pedido y tú lo envías por WhatsApp.</li>
+    <li>El pedido queda en firme cuando te lo confirmamos por ese mismo chat.</li>
+    <li>Hasta ese momento puedes cambiarlo o cancelarlo sin costo.</li>
+  </ul>
+
+  <h2>1. Quién vende</h2>
+  <OwnerInfo />
+
+  <h2>2. Cómo se hace un pedido</h2>
+  <p>
+    Eliges los productos y ves el resumen con el precio de cada uno y el total. Al tocar “Enviar pedido”
+    se abre WhatsApp con el mensaje escrito, para que lo revises y lo envíes. Por ahí mismo lo
+    confirmamos y acordamos la entrega y el pago.
+  </p>
+
+  <h2>3. Precios</h2>
+  <ul>
+    <li>Están en pesos colombianos y son el valor final de cada producto.</li>
+    <li>
+      El domicilio en la zona urbana de Girardota cuesta {formatPrice(BUSINESS.urbanDeliveryFee)}. En las
+      veredas lo define el domiciliario, y te lo informamos antes de confirmar.
+    </li>
+    <li>Si pides un ingrediente adicional con costo, te decimos el valor antes de confirmar.</li>
+  </ul>
+
+  <h2>4. Pago</h2>
+  <p>
+    Puedes pagar en efectivo, por transferencia o con otro medio que acordemos por WhatsApp. Esta página no
+    recibe pagos y nunca te pide datos de tarjetas ni claves.
+  </p>
+
+  <h2>5. Entrega</h2>
+  <ul>
+    {BUSINESS.schedule.map((shift) => <li>{formatShift(shift)}</li>)}
+    <li>{BUSINESS.dayOff}</li>
+  </ul>
+  <p>
+    El tiempo de entrega depende de la hora y de la distancia; pregúntanos por WhatsApp. Si no podemos
+    entregarte el pedido, puedes cancelarlo y recuperar lo que hayas pagado.
+  </p>
+
+  <h2>6. Los productos</h2>
+  <p>
+    Las fotos son de nuestras hamburguesas; al ser preparadas a mano, cada una puede variar un poco. Las
+    recetas llevan ingredientes como pan, queso y salsas. Si tienes una alergia, escríbenos antes de pedir.
+  </p>
+
+  <h2>7. Cambios, devoluciones y retracto</h2>
+  <p>
+    Por ser alimentos que se preparan para ti y se dañan con rapidez, la ley no contempla el derecho de
+    retracto una vez confirmado el pedido (artículo 47 de la Ley 1480 de 2011).
+  </p>
+  <p>
+    Si el pedido llegó incompleto, en mal estado o no era lo que pediste, escríbenos por WhatsApp y lo
+    resolvemos contigo. La ley te da derecho a que se corrija o se te devuelva el dinero.
+  </p>
+  <p>
+    Si pagaste por un medio electrónico, en esos casos, o si el pedido nunca llegó, también puedes pedir la
+    reversión del pago: avísanos dentro de los 5 días hábiles siguientes y repórtalo a tu banco.
+  </p>
+
+  <h2 id="reclamos">8. Peticiones, quejas y reclamos</h2>
+  <p>
+    Escríbenos por WhatsApp y lo resolvemos directamente contigo. El botón abre el chat con un número de
+    radicado, la fecha y la hora, para que puedas preguntar cómo va tu caso.
+  </p>
+  <div class="control">
+    <a class="button" href={`https://wa.me/${BUSINESS.phone}`} target="_blank" rel="noopener" data-claim>Presentar un reclamo</a>
+  </div>
+  <p>
+    También puedes acudir a la autoridad de protección al consumidor, la{" "}
+    <a href="https://www.sic.gov.co" target="_blank" rel="noopener">Superintendencia de Industria y Comercio</a>.
+  </p>
+
+  <h2>9. Tus datos y la ley que aplica</h2>
+  <p>
+    Usamos tus datos como explica la <a href={ROUTES.privacy}>política de datos y cookies</a>. Estos términos
+    se rigen por la ley colombiana. A cada pedido se le aplica la versión publicada el día en que lo haces.
+  </p>
+</Legal>
+
+<script>
+  import { numberClaims } from "../scripts/claim.ts";
+
+  document.querySelectorAll<HTMLAnchorElement>("[data-claim]").forEach(numberClaims);
+</script>

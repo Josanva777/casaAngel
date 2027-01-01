@@ -1,4 +1,5 @@
 import { asDelivery, clampQuantity, EMPTY_ORDER, type Order, type OrderProduct } from "./order.ts";
+import { asRecord, parseRecord } from "./record.ts";
 
 const HOUR = 3_600_000;
 
@@ -66,14 +67,6 @@ export function parseSaved(raw: string | null, products: readonly OrderProduct[]
   };
 }
 
-function parseRecord(raw: string | null): Record<string, unknown> {
-  try {
-    return asRecord(JSON.parse(raw ?? "{}"));
-  } catch {
-    return {};
-  }
-}
-
 /** Solo lo de productos que siguen en la carta, y solo si el dato sirve. */
 function pick<T>(
   saved: unknown,
@@ -88,9 +81,6 @@ function pick<T>(
     }),
   );
 }
-
-const asRecord = (value: unknown): Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
 
 const asText = (value: unknown): string | undefined => (typeof value === "string" ? value : undefined);
 

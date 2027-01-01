@@ -1,0 +1,145 @@
+---
+import Footer from "../components/Footer.astro";
+import Logo from "../components/Logo.astro";
+import { BUSINESS } from "../data/business.ts";
+import { IN_FORCE_SINCE } from "../data/legal.ts";
+import { ROUTES } from "../data/routes.ts";
+import Base from "./Base.astro";
+
+interface Props {
+  title: string;
+  description: string;
+}
+
+const { title, description } = Astro.props;
+const since = new Intl.DateTimeFormat("es-CO", { dateStyle: "long", timeZone: "UTC" }).format(new Date(IN_FORCE_SINCE));
+---
+
+<Base title={`${title} | ${BUSINESS.name}`} description={description}>
+  <header class="legal-header">
+    <div class="wrap">
+      <a class="brand" href={ROUTES.home}><Logo />{BUSINESS.name}</a>
+      <a class="link" href={ROUTES.home}>Volver a la carta</a>
+    </div>
+  </header>
+  <main class="wrap legal">
+    <h1>{title}</h1>
+    <p class="since">Vigente desde el <time datetime={IN_FORCE_SINCE}>{since}</time>.</p>
+    <slot />
+  </main>
+  <Footer />
+</Base>
+
+<style>
+  .legal-header {
+    border-bottom: 1px solid var(--line);
+  }
+
+  .legal-header .wrap {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px 24px;
+    padding-block: 12px;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font: 400 1.4rem/1.1 var(--display);
+    text-decoration: none;
+  }
+
+  .brand :global(svg) {
+    height: 42px;
+    color: var(--gold);
+  }
+</style>
+
+<style is:global>
+  .legal {
+    padding-block: clamp(40px, 6vw, 80px) clamp(56px, 8vw, 110px);
+  }
+
+  .legal > * {
+    max-width: 74ch;
+  }
+
+  .legal h1 {
+    font-size: clamp(2.3rem, 5vw, 3.8rem);
+  }
+
+  .legal h2 {
+    margin-top: 2.2em;
+    font-size: clamp(1.5rem, 2.4vw, 1.9rem);
+    line-height: 1.15;
+    /* Los enlaces directos a una sección no dejan el título pegado al borde. */
+    scroll-margin-top: 24px;
+  }
+
+  .legal h2 + *,
+  .legal h1 + * {
+    margin-top: 16px;
+  }
+
+  .legal :is(p, ul, dl) + :is(p, ul, dl) {
+    margin-top: 14px;
+  }
+
+  .legal ul {
+    padding-left: 1.2em;
+    list-style: disc;
+  }
+
+  .legal li::marker {
+    color: var(--gold);
+  }
+
+  .legal li + li {
+    margin-top: 8px;
+  }
+
+  .legal a:not(.button) {
+    text-decoration-color: var(--bronze);
+    text-underline-offset: 5px;
+  }
+
+  .legal .since {
+    color: var(--ash);
+  }
+
+  .legal .summary {
+    margin-top: 28px;
+    padding: 20px 24px 22px 44px;
+    border-left: 3px solid var(--gold);
+    background: var(--soot);
+  }
+
+  .legal .control {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 20px;
+    margin-block: 18px;
+  }
+
+  /* La ley pide que las condiciones se puedan imprimir. */
+  @media print {
+    :root {
+      --black: #fff;
+      --soot: #fff;
+      --paper: #000;
+      --ash: #333;
+      --gold: #000;
+    }
+
+    .legal-header,
+    .legal .control,
+    .notice,
+    footer {
+      display: none !important;
+    }
+  }
+</style>

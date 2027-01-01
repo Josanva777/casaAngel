@@ -2,7 +2,10 @@
 import "@fontsource/sansita/latin-400.css";
 import "@fontsource-variable/instrument-sans";
 import "../styles/global.css";
+import Consent from "../components/Consent.astro";
 import { BUSINESS } from "../data/business.ts";
+import { MEASURES_VISITS } from "../data/legal.ts";
+import { ROUTES } from "../data/routes.ts";
 
 interface Props {
   title: string;
@@ -22,7 +25,7 @@ const schema = {
   name: BUSINESS.name,
   servesCuisine: "Hamburguesas",
   telephone: `+${BUSINESS.phone}`,
-  url: canonical.href,
+  url: new URL(ROUTES.home, Astro.site).href,
   image: image.href,
   sameAs: [BUSINESS.instagram],
   address: {
@@ -70,5 +73,6 @@ const schema = {
   </head>
   <body>
     <slot />
+    {MEASURES_VISITS && <Consent />}
   </body>
 </html>

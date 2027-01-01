@@ -20,29 +20,12 @@ import {
   type OrderProduct,
   type Step,
 } from "../domain/order.ts";
-import { parseSaved, serialize, STATE, stateOf, withItemsOf, withoutItems, type SavedOrder } from "../domain/saved-order.ts";
+import { addedEvent, sentEvent, stepEvent } from "../domain/measure.ts";
+import { parseSaved, serialize, STATE, stateOf, withItemsOf, withoutItems } from "../domain/saved-order.ts";
+import { track } from "./analytics.ts";
 import { fly } from "./flight.ts";
 import { REASON, setupOffer, type Reason } from "./offer.ts";
-
-const STORAGE_KEY = "casa-angel:pedido";
-
-/** En modo privado el almacenamiento puede fallar: el pedido funciona igual, solo no se recuerda. */
-const storage = {
-  read(): string | null {
-    try {
-      return localStorage.getItem(STORAGE_KEY);
-    } catch {
-      return null;
-    }
-  },
-  write(saved: SavedOrder): void {
-    try {
-      localStorage.setItem(STORAGE_KEY, serialize(saved));
-    } catch {
-      /* sin almacenamiento */
-    }
-  },
-};
+import { storage, STORED } from "./storage.ts";
 
 /** Un pedido fuera de la vista, con el paso en el que estaba. */
 interface AsideOrder {
@@ -111,18 +94,20 @@ function setupOrder(form: HTMLFormElement): void {
     notes: find<HTMLTextAreaElement>("[name=notes]"),
   };
 
-  let { order, changedAt, sent } = parseSaved(storage.read(), products);
+  let { order, changedAt, sent } = parseSaved(storage.read(STORED.ORDER), products);
   let aside: AsideOrder | undefined;
   let step: Step = STEP.BURGERS;
   /** Hasta dónde llegó: un paso opcional se marca como hecho recién cuando se lo pasa. */
   let furthest = 0;
+  /** Los pasos de este pedido que ya se midieron, para contarlos una vez. */
+  const measured = new Set<Step>();
 
   const quantityOf = (productId = "") => order.quantities[productId] ?? 0;
 
   const save = (wasSent = false) => {
     changedAt = Date.now();
     sent = wasSent;
-    storage.write({ order, changedAt, sent });
+    storage.write(STORED.ORDER, serialize({ order, changedAt, sent }));
   };
 
   const render = () => {
@@ -203,6 +188,8 @@ function setupOrder(form: HTMLFormElement): void {
   /** El encabezado cambia cuando el producto aterriza; el pedido ya quedó guardado antes. */
   const add = async (productId: string, button: Element) => {
     update(changeQuantity(order, productId, 1));
+    const product = products.find(({ id }) => id === productId);
+    if (product) track(addedEvent(product));
     const art =
       button.closest("[data-product], article")?.querySelector<HTMLElement>("[data-art]") ??
       find<HTMLElement>(`[name=burger][value="${burgerOf(productId)}"] + * img`);
@@ -233,8 +220,18 @@ function setupOrder(form: HTMLFormElement): void {
     send.hidden = !last;
   };
 
+  const measureSteps = (passed: readonly Step[]) => {
+    for (const done of passed) {
+      const event = measured.has(done) ? undefined : stepEvent(done, order, products);
+      if (!event) continue;
+      measured.add(done);
+      track(event);
+    }
+  };
+
   /** Cambia de paso por una acción del cliente: lleva el foco al título para que se anuncie. */
   const goTo = (target: Step) => {
+    measureSteps(STEPS.slice(0, STEPS.indexOf(target)));
     showStep(target);
     find<HTMLElement>(`#step-${target}`).focus({ preventScroll: true });
     if (form.getBoundingClientRect().top < 0) form.scrollIntoView();
@@ -293,6 +290,7 @@ function setupOrder(form: HTMLFormElement): void {
   const display = (target: Step) => {
     fillFields();
     furthest = 0;
+    measured.clear();
     showStep(target);
     const chosen = variants.find((group) =>
       rows.some((row) => group.contains(row) && quantityOf(row.dataset["product"]) > 0),
@@ -389,9 +387,22 @@ function setupOrder(form: HTMLFormElement): void {
 
   form.addEventListener("submit", (event) => event.preventDefault());
 
-  send.addEventListener("click", (event) => {
+  /*
+   * El enlace lleva escritos el nombre y la dirección, y Google Analytics anota a dónde van los enlaces.
+   * Se atiende antes que nadie y no sigue: la medición nunca llega a ver ese clic.
+   */
+  const onSend = (handle: (event: MouseEvent) => void) => (event: MouseEvent) => {
+    if (!(event.target instanceof Node && send.contains(event.target))) return;
+    event.stopImmediatePropagation();
+    handle(event);
+  };
+  const sendOrder = (event: MouseEvent) => {
     const pending = pendingStep(order, products);
     if (!pending) {
+      if (!sent) {
+        measureSteps(STEPS);
+        track(sentEvent(order, products, urbanFee, Date.now()));
+      }
       /* Sigue a la vista por si WhatsApp no abre; al volver a la página, se aparta. */
       save(true);
       return;
@@ -399,7 +410,9 @@ function setupOrder(form: HTMLFormElement): void {
     event.preventDefault();
     if (pending !== step) goTo(pending);
     explainMissing();
-  });
+  };
+  window.addEventListener("click", onSend(sendOrder), { capture: true });
+  window.addEventListener("auxclick", onSend(() => {}), { capture: true });
 
   for (const button of addButtons) {
     button.addEventListener("click", () => {

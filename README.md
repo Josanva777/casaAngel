@@ -18,11 +18,11 @@ Landing de una hamburguesería de Girardota, Antioquia. Astro y TypeScript estri
 
 | Carpeta | Qué tiene |
 | --- | --- |
-| `src/domain` | Reglas puras y sus tests: apilado de capas y pedido |
-| `src/data` | Carta, datos del negocio y estilo del mapa |
+| `src/domain` | Reglas puras y sus tests: capas, pedido, horario, permisos y medición |
+| `src/data` | Carta, datos del negocio, datos legales y estilo del mapa |
 | `src/art` | Motor de ilustración |
 | `src/components` | Secciones de la página |
-| `src/scripts` | Lo que corre en el navegador: pedido, scroll, fuego y mapa |
+| `src/scripts` | Lo que corre en el navegador: pedido, scroll, fuego, mapa y medición |
 
 ## Comandos
 
@@ -42,6 +42,22 @@ Las bebidas están en `src/data/drinks.ts`: precio, tamaño y los colores con lo
 ## Horario y domicilio
 
 Están en `src/data/business.ts`. De `schedule` salen el horario del local, el aviso de "Abierto ahora" y lo que lee Google; un día que no figura ahí es un día sin servicio, y `dayOff` lo dice con palabras. El aviso usa siempre la hora de Colombia. `urbanDeliveryFee` se suma al pedido en la zona urbana; para las veredas, el mensaje dice que el costo lo define el domiciliario.
+
+## Datos legales y privacidad
+
+- **Quién responde:** `src/data/legal.ts` tiene el titular, el NIT y el correo que pide la ley. Sin NIT o sin correo el sitio no compila: es a propósito, para no publicar una política incompleta. El titular va con el nombre de la persona o empresa dueña del NIT; mientras esté vacío, no se muestra.
+- **Páginas:** `/privacidad/` (Ley 1581 de 2012 y Decreto 1377 de 2013) y `/terminos/` (artículos 47, 50 y 51 de la Ley 1480 de 2011, con los cambios de la Ley 2439 de 2024). Al cambiar para qué se usan los datos, actualiza `IN_FORCE_SINCE`: vuelve a pedir permiso para las cookies.
+- **Reclamos:** el botón de `/terminos/#reclamos` abre WhatsApp con un radicado hecho con la fecha y la hora (`src/domain/claim.ts`).
+- **Seguridad:** `vercel.json` agrega los encabezados de seguridad. GitHub Pages no permite configurarlos.
+
+### Google Analytics
+
+Se activa con `ANALYTICS_ID` en `src/data/legal.ts`. Vacío, no hay medición, ni aviso, ni mención en la política. En desarrollo el aviso se ve, pero nada sale hacia Google.
+
+- Hasta que el visitante acepta no se descarga nada de Google ni se guarda ninguna cookie. Al retirar el permiso, se borran.
+- Los eventos están en `src/domain/measure.ts` y usan los nombres que recomienda Google, así los informes de comercio electrónico se arman solos: `add_to_cart`, `begin_checkout`, `add_shipping_info`, `add_payment_info` y `purchase`. **`purchase` es un pedido que pasó a WhatsApp, no una venta confirmada.**
+- Ningún evento lleva nombre, dirección ni notas. El enlace de WhatsApp sí los tiene escritos, y Google anota a dónde van los enlaces externos: por eso `src/scripts/order.ts` atiende ese clic antes que nadie y no lo deja seguir.
+- En la cuenta de Google: no activar Google Signals y, en **Ocultación de datos**, agregar el parámetro `text` como segunda barrera.
 
 ## Fotos
 

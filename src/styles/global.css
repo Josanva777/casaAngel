@@ -213,6 +213,89 @@ textarea {
   }
 }
 
+/* Un aviso al pie de la pantalla: el del pedido apartado y el de las cookies. */
+.notice {
+  position: fixed;
+  z-index: 15;
+  right: 0;
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  left: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 28px;
+  width: calc(100% - 24px);
+  max-width: 680px;
+  margin-inline: auto;
+  padding: 14px 14px 14px 24px;
+  border: 1px solid rgb(221 167 92 / 0.6);
+  border-radius: 24px;
+  /* Opaco: pasa por encima de cualquier sección y se tiene que leer. */
+  background: linear-gradient(150deg, #3a2212, #140b06 55%, #2e160a);
+  box-shadow:
+    inset 0 1px 0 rgb(255 240 214 / 0.26),
+    0 18px 60px rgb(0 0 0 / 0.7),
+    0 0 40px rgb(255 106 31 / 0.22);
+  animation: notice-in 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.notice[hidden] {
+  display: none;
+}
+
+/* Con un aviso abierto, el final de la página se puede subir hasta que quede a la vista. */
+body:has(.notice:not([hidden])) footer {
+  padding-bottom: 150px;
+}
+
+.notice-title {
+  font: 400 1.35rem/1.15 var(--display);
+}
+
+.notice-title + p {
+  margin-top: 2px;
+  color: var(--ash);
+  line-height: 1.35;
+}
+
+.notice-actions {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.notice .link {
+  padding-inline: 0;
+  border: 0;
+  background: none;
+  text-decoration-line: underline;
+  cursor: pointer;
+}
+
+@keyframes notice-in {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+
+@media (max-width: 640px) {
+  body:has(.notice:not([hidden])) footer {
+    padding-bottom: 290px;
+  }
+
+  .notice {
+    padding: 16px 16px 14px 18px;
+  }
+
+  .notice-actions {
+    flex: 1 1 100%;
+    justify-content: space-between;
+    gap: 12px;
+  }
+}
+
 /* La hamburguesa que vuela hasta "Tu pedido": la crea y la quita src/scripts/flight.ts. */
 .flight {
   /* Va completa, aunque en la carta ya esté abierta en ingredientes. */

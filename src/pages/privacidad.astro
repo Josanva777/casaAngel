@@ -1,0 +1,160 @@
+---
+import OwnerInfo from "../components/OwnerInfo.astro";
+import { BUSINESS } from "../data/business.ts";
+import { MEASURES_VISITS, OWNER } from "../data/legal.ts";
+import Legal from "../layouts/Legal.astro";
+---
+
+<Legal
+  title="Política de datos y cookies"
+  description="Qué datos usa Casa Ángel Burger cuando haces un pedido, para qué, y cómo pedir que se corrijan o se borren."
+>
+  <ul class="summary">
+    <li>Tu nombre, tu dirección y tu pedido se usan solo para prepararlo, cobrarlo y entregarlo.</li>
+    <li>Esta página no guarda tu pedido en ningún servidor: nos llega por WhatsApp cuando tú lo envías.</li>
+    {MEASURES_VISITS && <li>Medimos las visitas únicamente si lo aceptas, y puedes cambiar de opinión.</li>}
+    <li>No vendemos tus datos ni los usamos para publicidad.</li>
+  </ul>
+
+  <h2>1. Quién responde por tus datos</h2>
+  <p>El responsable del tratamiento, que también atiende las consultas y los reclamos, es:</p>
+  <OwnerInfo />
+
+  <h2>2. Qué datos usamos y para qué</h2>
+  <ul>
+    <li>
+      <strong>Los del pedido:</strong> nombre, dirección de entrega, productos, notas, medio de pago y el
+      número de WhatsApp desde el que escribes. Sirven para preparar, cobrar y entregar el pedido, y para
+      responder si algo sale mal.
+    </li>
+    <li>
+      <strong>Los que quedan en tu equipo:</strong> tu navegador recuerda el pedido sin terminar, tu
+      nombre, tu dirección y tu medio de pago, para que no los escribas otra vez. No los vemos hasta que
+      envías el pedido. Los productos se descartan pasadas 12 horas; lo demás queda hasta que lo borres.
+    </li>
+    {
+      MEASURES_VISITS && (
+        <li>
+          <strong>Los de tu visita, solo si lo aceptas:</strong> páginas que ves, productos que agregas, pasos
+          del pedido que completas, tipo de equipo, ubicación aproximada y desde dónde llegaste. Sirven para
+          saber cuántas personas usan la página y mejorarla. Nunca incluyen tu nombre, tu dirección ni tus
+          notas.
+        </li>
+      )
+    }
+    <li>
+      <strong>Los técnicos:</strong> como en cualquier sitio web, las empresas que alojan la página y el
+      mapa reciben la dirección IP de tu equipo para poder mostrártelos.
+    </li>
+  </ul>
+  <p>
+    No te pedimos datos sensibles. Una alergia es información de salud: contarla en las notas es
+    voluntario y solo se usa para preparar tu comida.
+  </p>
+  <div class="control">
+    <button class="button" type="button" data-forget>Borrar mis datos de este equipo</button>
+    <p role="status" data-forget-state></p>
+  </div>
+
+  <h2>3. Tu autorización</h2>
+  <p>
+    Al enviarnos un pedido autorizas a {BUSINESS.name} a usar los datos que escribiste, para lo que dice
+    esta política.
+    {MEASURES_VISITS && " Para medir tu visita te preguntamos aparte, y la página funciona igual si dices que no."}
+  </p>
+
+  <h2 id="cookies">4. Cookies y memoria del navegador</h2>
+  {
+    MEASURES_VISITS && (
+      <p>Con tu permiso, Google Analytics guarda estas cookies. Duran hasta un año desde tu última visita:</p>
+      <ul>
+        <li><strong>_ga:</strong> un número al azar que distingue un navegador de otro.</li>
+        <li><strong>_ga_</strong> y un código: mantiene unida la información de una misma visita.</li>
+      </ul>
+      <p>
+        No activamos las funciones de publicidad de Google. Los datos de cada visitante se borran de Google
+        Analytics a los 14 meses, como máximo.
+      </p>
+    )
+  }
+  <p>
+    Aparte de las cookies, la página usa la memoria de tu navegador para recordar tu pedido{MEASURES_VISITS && " y tu decisión sobre las cookies"}.
+    Es necesaria para que funcione y nadie más la lee.
+  </p>
+  {
+    MEASURES_VISITS && (
+      <div class="control">
+        <button class="button" type="button" data-consent-open hidden>Cambiar mi decisión</button>
+        <p role="status" data-consent-state />
+      </div>
+    )
+  }
+
+  <h2>5. Con quién se comparten</h2>
+  <ul>
+    <li><strong>Quien lleva el domicilio</strong> recibe tu nombre, tu dirección y tu teléfono para la entrega.</li>
+    <li><strong>WhatsApp</strong> transporta el mensaje con tu pedido, según sus propias políticas.</li>
+    {MEASURES_VISITS && <li><strong>Google</strong> procesa los datos de las visitas, si lo aceptaste, y quien administra la página consulta las estadísticas.</li>}
+    <li><strong>Vercel y GitHub</strong> alojan la página, y <strong>OpenFreeMap</strong>, el mapa.</li>
+  </ul>
+  <p>
+    Estas empresas pueden procesar la información fuera de Colombia, por ejemplo en Estados Unidos. No
+    entregamos tus datos a nadie más, salvo que una autoridad lo ordene.
+  </p>
+
+  <h2>6. Cuánto tiempo los conservamos</h2>
+  <p>
+    Los datos del pedido se conservan mientras hagan falta para atenderlo, responder reclamos y cumplir
+    las obligaciones legales y contables del negocio. Después se eliminan.
+  </p>
+
+  <h2>7. Tus derechos</h2>
+  <p>La Ley 1581 de 2012 te permite, sin costo:</p>
+  <ul>
+    <li>Conocer los datos que tenemos sobre ti, actualizarlos y corregirlos.</li>
+    <li>Pedir prueba de la autorización que nos diste.</li>
+    <li>Saber qué uso les hemos dado.</li>
+    <li>Retirar tu autorización y pedir que los borremos, salvo que una ley nos obligue a conservarlos.</li>
+    <li>Presentar una queja ante la Superintendencia de Industria y Comercio.</li>
+  </ul>
+
+  <h2>8. Cómo ejercerlos</h2>
+  <p>
+    Escribe a <a href={`mailto:${OWNER.email}`}>{OWNER.email}</a> o al WhatsApp{" "}
+    <a href={`https://wa.me/${BUSINESS.phone}`} target="_blank" rel="noopener">{BUSINESS.phoneLabel}</a>.
+    Cuéntanos quién eres, qué necesitas y dónde respondemos.
+  </p>
+  <ul>
+    <li>
+      <strong>Si es una consulta,</strong> respondemos en máximo 10 días hábiles. Si no alcanzamos, te
+      decimos por qué y respondemos en los 5 días hábiles siguientes.
+    </li>
+    <li>
+      <strong>Si es un reclamo,</strong> para corregir, borrar o retirar tu autorización, respondemos en
+      máximo 15 días hábiles, y en los 8 siguientes si hay una demora justificada. Si falta información, te
+      la pedimos en los primeros 5 días.
+    </li>
+  </ul>
+  <p>
+    Si no quedas conforme, puedes acudir a la{" "}
+    <a href="https://www.sic.gov.co" target="_blank" rel="noopener">Superintendencia de Industria y Comercio</a>.
+  </p>
+
+  <h2>9. Menores de edad</h2>
+  <p>Los pedidos los hace una persona adulta. Si eres menor de edad, pide a tu familia que lo haga por ti.</p>
+
+  <h2>10. Cambios en esta política</h2>
+  <p>
+    Si cambia quién responde por tus datos o para qué los usamos, lo avisamos en esta página antes de
+    aplicarlo y te pedimos permiso de nuevo.
+  </p>
+</Legal>
+
+<script>
+  import { storage, STORED } from "../scripts/storage.ts";
+
+  document.querySelector("[data-forget]")?.addEventListener("click", () => {
+    storage.remove(STORED.ORDER);
+    document.querySelector("[data-forget-state]")!.textContent = "Listo: borramos tu pedido y tus datos de este navegador.";
+  });
+</script>
